@@ -1204,23 +1204,7 @@ async function handleSignIn(e) {
   const password = document.getElementById('signin-password').value;
   const accounts = getAccounts();
 
-  // Keep built-in local admin login working
-  if (id === 'admin' && accounts.admin && accounts.admin.password === password) {
-    supabaseUser = null;
-    currentUser = accounts.admin;
-    syncDailyKeys(currentUser);
-    localStorage.setItem(STORAGE_KEYS.SESSION, 'admin');
-    updateHeaderAndVisibility();
-    showToast(`Welcome back, ${currentUser.username}! (${currentUser.keys} 🔑 Keys ready)`);
-    navigateTo('admin');
-    return;
-  }
 
-  const { data, error } = await sb.auth.signInWithPassword({ email: id, password });
-  if (error) {
-    showToast(error.message || 'Invalid email or password.');
-    return;
-  }
 
   supabaseUser = data.user;
   const cloudData = await loadCloudProgress();

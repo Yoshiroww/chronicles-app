@@ -151,25 +151,8 @@ function syncDailyKeys(user) {
 // --- Storage Helpers ---
 function getAccounts() {
   let accounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS) || 'null');
-  const todayStr = new Date().toISOString().slice(0, 10);
   if (!accounts) {
-    accounts = {
-      admin: {
-        username: 'admin',
-        password: 'admin123',
-        role: 'admin',
-        gems: 999,
-        keys: 99,
-        lastKeyGrantDate: todayStr,
-        unlockedChapters: [],
-        avatar: createDefaultAvatar('male'),
-        completedEndings: [],
-        choiceHistory: [],
-        streak: 1,
-        lastStreakDate: '',
-        redeemedPromos: []
-      }
-    };
+    accounts = {};
     localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
   }
   return accounts;

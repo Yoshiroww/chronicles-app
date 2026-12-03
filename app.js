@@ -1204,6 +1204,12 @@ async function handleSignIn(e) {
   const password = document.getElementById('signin-password').value;
   const accounts = getAccounts();
 
+  const { data, error } = await sb.auth.signInWithPassword({ email: id, password });
+  if (error) {
+    showToast(error.message || 'Invalid email or password.');
+    return;
+  }
+
 
 
   supabaseUser = data.user;

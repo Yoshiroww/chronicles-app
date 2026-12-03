@@ -1,0 +1,1676 @@
+const STORAGE_KEYS = {
+  ACCOUNTS: 'chronicles_accounts_v2',
+  SESSION: 'chronicles_session_v2',
+  CUSTOM_STORIES: 'chronicles_custom_stories_v2',
+  PROMOS: 'chronicles_promos_v2'
+};
+
+const DAILY_KEYS_AMOUNT = 4;
+function saveMidChapterProgress(storyId, chapterId, stateData) {
+  const key = `mid_progress_${currentUser ? currentUser.username : 'guest'}`;
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  saved[chapterId] = { storyId, chapterId, ...stateData, updatedAt: Date.now() };
+  localStorage.setItem(key, JSON.stringify(saved));
+}
+
+function getMidChapterProgress(chapterId) {
+  const key = `mid_progress_${currentUser ? currentUser.username : 'guest'}`;
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  return saved[chapterId] || null;
+}
+
+function clearMidChapterProgress(chapterId) {
+  const key = `mid_progress_${currentUser ? currentUser.username : 'guest'}`;
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  delete saved[chapterId];
+  localStorage.setItem(key, JSON.stringify(saved));
+}
+
+const DEFAULT_PROMOS = {
+  CHRONICLES25: 25,
+  VIP50: 50,
+  DARKNESS40: 40
+};
+
+let currentUser = null; // null = Guest (nothing saved)
+let activeGenreFilter = 'ALL';
+let activeHubStoryId = 'it_lives_in_darkness';
+let activeStatsStoryId = 'it_lives_in_darkness';
+let soundEnabled = true;
+let currentLang = 'en';
+
+
+function t(key) {
+  if (typeof UI_TRANSLATIONS !== 'undefined') {
+    if (UI_TRANSLATIONS[currentLang] && UI_TRANSLATIONS[currentLang][key]) {
+      return UI_TRANSLATIONS[currentLang][key];
+    }
+    if (UI_TRANSLATIONS.en && UI_TRANSLATIONS.en[key]) {
+      return UI_TRANSLATIONS.en[key];
+    }
+  }
+  return key;
+}
+
+function getLocalizedStoryMeta(story) {
+  const tr = typeof STORY_TRANSLATIONS !== 'undefined' && STORY_TRANSLATIONS[currentLang]?.[story.id];
+  return {
+    title: tr?.title || story.title,
+    description: tr?.description || story.description
+  };
+}
+
+function getLocalizedChapterMeta(storyId, chapter) {
+  const tr = typeof STORY_TRANSLATIONS !== 'undefined' && STORY_TRANSLATIONS[currentLang]?.[storyId]?.chapters?.[chapter.id];
+  return {
+    title: tr?.title || chapter.title,
+    summary: tr?.summary || chapter.summary,
+    recap: tr?.recap || chapter.recap
+  };
+}
+
+
+let audioCtx = null;
+
+// Active Reader State
+let readerState = {
+  story: null,
+  chapter: null,
+  chapterIndex: 0,
+  expandedScenes: [],
+  sceneIndex: 0,
+  lineIndex: 0,
+  relScore: 0,
+  activeNpcName: null, // Remains null until an NPC actually enters the scene!
+  sessionChoices: [],
+  dialogueLog: [],
+  autoPlay: false,
+  autoTimer: null,
+  choiceTimer: null,
+  isTyping: false,
+  typeTimer: null
+};
+
+function createDefaultAvatar(gender = 'female') {
+  return {
+    gender,
+    name: gender === 'female' ? 'Aria' : 'Julian',
+    skin: '#eab896',
+    hairstyle: gender === 'female' ? 'waves' : 'quiff',
+    hairColor: '#18181f',
+    outfit: 'cyber',
+    trait: 'Bold'
+  };
+}
+
+let guestAvatar = createDefaultAvatar('female');
+
+// --- Daily Key Refill Logic (4 Keys Every Day) ---
+function syncDailyKeys(user) {
+  if (!user) return;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (typeof user.keys !== 'number') user.keys = DAILY_KEYS_AMOUNT;
+  if (!Array.isArray(user.unlockedChapters)) user.unlockedChapters = [];
+
+  if (user.lastKeyGrantDate !== todayStr) {
+    user.keys = (user.keys || 0) + DAILY_KEYS_AMOUNT;
+    user.lastKeyGrantDate = todayStr;
+    saveAccounts(getAccounts());
+  }
+}
+
+// --- Storage Helpers ---
+function getAccounts() {
+  let accounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS) || 'null');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (!accounts) {
+    accounts = {
+      admin: {
+        username: 'admin',
+        password: 'admin123',
+        role: 'admin',
+        gems: 999,
+        keys: 99,
+        lastKeyGrantDate: todayStr,
+        unlockedChapters: [],
+        avatar: createDefaultAvatar('male'),
+        completedEndings: [],
+        choiceHistory: [],
+        streak: 1,
+        lastStreakDate: '',
+        redeemedPromos: []
+      }
+    };
+    localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+  }
+  return accounts;
+}
+
+function saveAccounts(accounts) {
+  localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+}
+
+function saveCurrentUser() {
+  if (!currentUser) return;
+  const accounts = getAccounts();
+  accounts[currentUser.username.toLowerCase()] = currentUser;
+  saveAccounts(accounts);
+}
+
+function getAllStories() {
+  const custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_STORIES) || '[]');
+  return [...DEFAULT_STORIES, ...custom];
+}
+
+function getPromos() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROMOS) || 'null');
+  if (!saved) {
+    localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify(DEFAULT_PROMOS));
+    return { ...DEFAULT_PROMOS };
+  }
+  return saved;
+}
+
+function getActiveAvatar() {
+  return currentUser ? currentUser.avatar : guestAvatar;
+}
+
+// --- Web Audio SFX ---
+function playSfx(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+    if (type === 'tap') {
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else if (type === 'choice') {
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } else if (type === 'win') {
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+  } catch (e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊' : '🔇';
+  showToast(soundEnabled ? 'Sound effects enabled' : 'Sound muted');
+}
+
+function showToast(msg) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+// --- SVG Portrait Renderer ---
+function renderCharacterSVG(avatar) {
+  const isMale = avatar.gender === 'male';
+  const skin = avatar.skin || '#eab896';
+  const hair = avatar.hairColor || '#18181f';
+  const outfitList = AVATAR_CATALOG.outfits[isMale ? 'male' : 'female'];
+  const outfit = outfitList.find(o => o.id === avatar.outfit) || outfitList[0];
+
+  const shoulderPath = isMale
+    ? 'M22,200 C25,152 55,142 100,142 C145,142 175,152 178,200 Z'
+    : 'M34,200 C38,156 62,146 100,146 C138,146 162,156 166,200 Z';
+
+  const jawPath = isMale
+    ? 'M66,78 C66,46 134,46 134,78 L131,112 C127,130 114,138 100,138 C86,138 73,130 69,112 Z'
+    : 'M68,78 C68,46 132,46 132,78 L128,110 C123,128 112,136 100,136 C88,136 77,128 72,110 Z';
+
+  let backHair = '';
+  let frontHair = '';
+
+  if (!isMale && avatar.hairstyle === 'waves') {
+    backHair = `<path d="M56,74 C50,120 52,162 64,174 L136,174 C148,162 150,120 144,74 Z" fill="${hair}"/>`;
+    frontHair = `<path d="M64,78 C64,38 136,38 136,78 C124,56 96,56 64,78 Z" fill="${hair}"/>`;
+  } else if (!isMale && avatar.hairstyle === 'ponytail') {
+    backHair = `<circle cx="136" cy="54" r="22" fill="${hair}"/><path d="M138,54 Q162,90 148,145" stroke="${hair}" stroke-width="18" stroke-linecap="round" fill="none"/>`;
+    frontHair = `<path d="M65,76 C65,38 135,38 135,76 C120,58 80,58 65,76 Z" fill="${hair}"/>`;
+  } else if (!isMale && avatar.hairstyle === 'bob') {
+    backHair = `<path d="M58,74 C56,112 62,134 72,138 L128,138 C138,134 144,112 142,74 Z" fill="${hair}"/>`;
+    frontHair = `<path d="M63,78 C63,38 137,38 137,78 C118,62 82,62 63,78 Z" fill="${hair}"/>`;
+  } else if (isMale && avatar.hairstyle === 'quiff') {
+    frontHair = `<path d="M64,76 C62,40 94,24 132,42 C140,48 138,68 135,76 C120,54 82,54 64,76 Z" fill="${hair}"/>`;
+  } else if (isMale && avatar.hairstyle === 'fringe') {
+    frontHair = `<path d="M63,80 C63,38 137,38 137,80 L124,68 L110,82 L96,68 L80,82 Z" fill="${hair}"/>`;
+  } else {
+    frontHair = `<path d="M65,74 C65,40 135,40 135,74 C118,56 82,56 65,74 Z" fill="${hair}"/>`;
+  }
+
+  return `
+    <svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      ${backHair}
+      <rect x="87" y="124" width="26" height="28" rx="8" fill="${skin}"/>
+      <path d="${shoulderPath}" fill="${outfit.primary}"/>
+      <path d="M78,144 L100,174 L122,144" fill="none" stroke="${outfit.accent}" stroke-width="4"/>
+      <path d="${jawPath}" fill="${skin}"/>
+      <path d="M78,84 Q86,80 94,84" stroke="${hair}" stroke-width="${isMale ? 3.5 : 2.4}" fill="none" stroke-linecap="round"/>
+      <path d="M106,84 Q114,80 122,84" stroke="${hair}" stroke-width="${isMale ? 3.5 : 2.4}" fill="none" stroke-linecap="round"/>
+      <circle cx="86" cy="94" r="4.2" fill="#18181b"/>
+      <circle cx="114" cy="94" r="4.2" fill="#18181b"/>
+      <circle cx="87.2" cy="92.8" r="1.3" fill="#ffffff"/>
+      <circle cx="115.2" cy="92.8" r="1.3" fill="#ffffff"/>
+      <path d="M91,116 Q100,122 109,116" stroke="#9f4a4a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      ${frontHair}
+    </svg>
+  `;
+}
+
+function renderNpcSVG(npc) {
+  return `
+    <svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <rect x="87" y="124" width="26" height="28" rx="8" fill="${npc.skin}"/>
+      <path d="M26,200 C30,154 58,144 100,144 C142,144 170,154 174,200 Z" fill="${npc.outfitPrimary}"/>
+      <path d="M78,144 L100,172 L122,144" fill="none" stroke="${npc.outfitAccent}" stroke-width="4"/>
+      <path d="M67,78 C67,46 133,46 133,78 L130,111 C125,129 113,137 100,137 C87,137 75,129 70,111 Z" fill="${npc.skin}"/>
+      <circle cx="86" cy="94" r="4" fill="#18181b"/>
+      <circle cx="114" cy="94" r="4" fill="#18181b"/>
+      <path d="M92,116 Q100,121 108,116" stroke="#883c3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M64,76 C64,38 136,38 136,76 C120,56 80,56 64,76 Z" fill="${npc.hairColor}"/>
+    </svg>
+  `;
+}
+
+// --- Navigation & UI State Sync ---
+function navigateTo(viewName) {
+  if ((viewName === 'creator' || viewName === 'stats') && !currentUser) {
+    showToast('Sign in to customize your character and track community stats');
+    viewName = 'auth';
+  }
+  if (viewName === 'admin' && (!currentUser || currentUser.role !== 'admin')) {
+    viewName = 'auth';
+  }
+
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById(`view-${viewName}`);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
+
+  if (viewName === 'library') renderLibrary();
+  if (viewName === 'creator') initCreatorView();
+  if (viewName === 'stats') renderStatsView();
+  if (viewName === 'profile') renderProfileView();
+  if (viewName === 'admin') renderAdminView();
+}
+
+function updateHeaderAndVisibility() {
+  const isLoggedIn = Boolean(currentUser);
+  const isAdmin = isLoggedIn && currentUser.role === 'admin';
+
+  if (isLoggedIn) syncDailyKeys(currentUser);
+
+  document.getElementById('nav-creator-btn').classList.toggle('hidden', !isLoggedIn);
+  document.getElementById('nav-stats-btn').classList.toggle('hidden', !isLoggedIn);
+  document.getElementById('nav-admin-btn').classList.toggle('hidden', !isAdmin);
+
+  document.getElementById('hero-customize-btn').classList.toggle('hidden', !isLoggedIn);
+  document.getElementById('hero-signin-btn').classList.toggle('hidden', isLoggedIn);
+
+  document.getElementById('gem-balance-label').textContent = isLoggedIn ? currentUser.gems : '30';
+  document.getElementById('key-balance-label').textContent = isLoggedIn ? currentUser.keys : 'Guest';
+  document.getElementById('streak-count-label').textContent = isLoggedIn ? `${currentUser.streak || 0}d` : '0d';
+  document.getElementById('account-header-label').textContent = isLoggedIn ? currentUser.username : 'Sign In';
+
+  const av = getActiveAvatar();
+  document.getElementById('hero-avatar-svg').innerHTML = renderCharacterSVG(av);
+  const nameEl = document.getElementById('hero-char-name');
+  const traitEl = document.getElementById('hero-char-trait');
+
+  if (isLoggedIn) {
+    nameEl.textContent = av.name;
+    traitEl.innerHTML = `
+      <span class="hero-trait-badge">✦ ${av.trait}</span>
+      <span class="hero-stat-pill">🔑 ${currentUser.keys}</span>
+      <span class="hero-stat-pill">💎 ${currentUser.gems}</span>
+    `;
+  } else {
+    nameEl.textContent = 'Guest Reader';
+    traitEl.innerHTML = `<span class="hero-trait-badge">Chapter 1 Free • Sign in for 4 Daily Keys</span>`;
+  }
+}
+
+function handleAccountButtonClick() {
+  navigateTo(currentUser ? 'profile' : 'auth');
+}
+
+function scrollToBooks() {
+  document.getElementById('books-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+// --- Library & Book Chapters Hub (Sequential Lock Enforced) ---
+function filterBooks(genre, btn) {
+  activeGenreFilter = genre;
+  document.querySelectorAll('#genre-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderLibrary();
+}
+
+function renderLibrary() {
+  updateHeaderAndVisibility();
+  const grid = document.getElementById('books-grid');
+  const books = getAllStories().filter(b => activeGenreFilter === 'ALL' || b.genre === activeGenreFilter);
+
+  grid.innerHTML = books.map(book => {
+    const meta = getLocalizedStoryMeta(book);
+    const chCount = book.chapters.length;
+    const completedCount = currentUser
+      ? book.chapters.filter(ch => currentUser.completedEndings.some(e => e.chapterId === ch.id)).length
+      : 0;
+
+    const activeChapterIdx = book.chapters.findIndex(ch => Boolean(getMidChapterProgress(ch.id)));
+    const hasMidSave = activeChapterIdx !== -1;
+    const activeChNum = hasMidSave ? book.chapters[activeChapterIdx].number : null;
+
+    const cardActionsHtml = hasMidSave
+      ? `
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+          <button class="btn-primary full-width" onclick="launchChapter('${book.id}', ${activeChapterIdx})">
+            ▶ Continue Chapter ${activeChNum}
+          </button>
+          <button class="btn-secondary full-width" onclick="openBookHub('${book.id}')">
+            Browse Chapters (${chCount})
+          </button>
+        </div>
+      `
+      : `
+        <button class="btn-primary full-width" onclick="openBookHub('${book.id}')">
+          Browse Chapters (${chCount})
+        </button>
+      `;
+
+    return `
+      <article class="book-card">
+        <div class="book-cover" style="background:${book.coverGradient}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="badge-gold">${book.genre}</span>
+            <span class="badge-gold" style="background:rgba(11,13,19,0.75);">${chCount} ${chCount === 1 ? 'Chapter' : 'Chapters'}</span>
+          </div>
+          ${completedCount > 0 ? `<span class="badge-gold" style="width:fit-content;background:rgba(16,185,129,0.25);color:#6ee7b7;border-color:#10b981;">✓ ${completedCount}/${chCount} Cleared</span>` : ''}
+        </div>
+        <div class="book-body">
+          <div>
+            <h3>${meta.title}</h3>
+            <p class="muted">${meta.description}</p>
+          </div>
+          ${cardActionsHtml}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function openBookHub(storyId) {
+  const story = getAllStories().find(s => s.id === storyId);
+  if (!story) return;
+
+  activeHubStoryId = storyId;
+  const meta = getLocalizedStoryMeta(story);
+
+  document.getElementById('hub-book-genre').textContent = story.genre;
+  document.getElementById('hub-book-title').textContent = meta.title;
+  document.getElementById('hub-book-desc').textContent = meta.description;
+
+  const keysLeft = currentUser ? currentUser.keys : GUEST_STARTING_KEYS;
+  document.getElementById('hub-key-label').textContent = keysLeft;
+
+  const storyChapterIds = story.chapters.map(c => c.id);
+  const hasAnyProgress = currentUser && (
+    currentUser.completedEndings.some(e => storyChapterIds.includes(e.chapterId)) ||
+    (currentUser.unlockedChapters || []).some(id => storyChapterIds.includes(id))
+  );
+  const resetBtn = document.getElementById('hub-reset-story-btn');
+  if (resetBtn) resetBtn.classList.toggle('hidden', !hasAnyProgress);
+
+  const completedCount = currentUser
+    ? story.chapters.filter(ch => currentUser.completedEndings.some(e => e.chapterId === ch.id)).length
+    : 0;
+  document.getElementById('hub-progress-text').textContent = `${completedCount} / ${story.chapters.length}`;
+
+  const container = document.getElementById('chapters-list-container');
+  container.innerHTML = story.chapters.map((ch, idx) => {
+    const chMeta = getLocalizedChapterMeta(story.id, ch);
+    const isFree = idx === 0;
+    const isPrevDone = idx === 0 || (currentUser && currentUser.completedEndings.some(e => e.chapterId === story.chapters[idx - 1].id));
+    const isUnlocked = isFree || (currentUser && (currentUser.unlockedChapters || []).includes(ch.id));
+    const isCompleted = currentUser && currentUser.completedEndings.some(e => e.chapterId === ch.id);
+
+    let actionHtml = '';
+  let rowClass = 'chapter-row';
+  const midSave = getMidChapterProgress(ch.id);
+
+  if (!isPrevDone) {
+    rowClass += ' prereq-locked';
+    actionHtml = `<button class="btn-secondary" disabled>🔒 ${t('btn_locked')}</button>`;
+  } else if (midSave) {
+    const continueLabel = typeof t === 'function' && t('btn_continue') !== 'btn_continue' ? t('btn_continue') : 'Continue';
+    actionHtml = `<button class="btn-primary" onclick="launchChapter('${story.id}', ${idx})">${continueLabel}</button>`;
+  } else if (isCompleted) {
+    actionHtml = `<button class="btn-secondary" onclick="launchChapter('${story.id}', ${idx})">✓ ${t('btn_replay')}</button>`;
+  } else if (isUnlocked) {
+    const label = isFree ? t('btn_play_free') : t('btn_play_chapter');
+    actionHtml = `<button class="btn-primary" onclick="launchChapter('${story.id}', ${idx})">${label}</button>`;
+  } else {
+    actionHtml = `<button class="btn-primary" onclick="unlockAndPlayChapter('${story.id}', ${idx})">${t('btn_unlock_play')}</button>`;
+  }
+
+    return `
+      <div class="${rowClass}">
+        <div class="chapter-info">
+          <span class="chapter-num">0${ch.number}</span>
+          <div>
+            <h3>${chMeta.title}</h3>
+            <p class="muted">${chMeta.summary}</p>
+          </div>
+        </div>
+        <div class="chapter-action">${actionHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-chapters').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+
+function unlockAndPlayChapter(storyId, chapterIndex) {
+  const story = getAllStories().find(s => s.id === storyId);
+  if (!story) return;
+
+  // Enforce sequential completion rule
+  if (chapterIndex > 0) {
+    const prevCh = story.chapters[chapterIndex - 1];
+    const prevDone = currentUser && currentUser.completedEndings.some(e => e.chapterId === prevCh.id);
+    if (!prevDone) {
+      showToast(`Complete Chapter ${chapterIndex} first before playing Chapter ${chapterIndex + 1}!`);
+      return;
+    }
+  }
+
+  if (!currentUser) {
+    showToast('Chapter 1 is free for Guests! Sign in to save progress and get 4 Keys daily.');
+    navigateTo('auth');
+    return;
+  }
+
+  syncDailyKeys(currentUser);
+  const chapter = story.chapters[chapterIndex];
+
+  if ((currentUser.unlockedChapters || []).includes(chapter.id)) {
+    launchChapter(storyId, chapterIndex);
+    return;
+  }
+
+  if (currentUser.keys < 1) {
+    showToast('Out of Keys! You receive 4 fresh Keys tomorrow.');
+    return;
+  }
+
+  currentUser.keys -= 1;
+  currentUser.unlockedChapters = [...(currentUser.unlockedChapters || []), chapter.id];
+  saveCurrentUser();
+  updateHeaderAndVisibility();
+  showToast(`🔑 Unlocked ${chapter.title}! (${currentUser.keys} Keys remaining)`);
+  launchChapter(storyId, chapterIndex);
+}
+
+// --- Character Creator ---
+function initCreatorView() {
+  const av = getActiveAvatar();
+  document.getElementById('char-name-input').value = av.name;
+  document.getElementById('btn-gender-female').classList.toggle('active', av.gender === 'female');
+  document.getElementById('btn-gender-male').classList.toggle('active', av.gender === 'male');
+
+  document.getElementById('skin-swatches').innerHTML = AVATAR_CATALOG.skinTones.map(s => `
+    <button type="button" class="swatch-btn ${av.skin === s.hex ? 'active' : ''}"
+      style="background:${s.hex}" onclick="updateAvatarField('skin', '${s.hex}')"></button>
+  `).join('');
+
+  document.getElementById('haircolor-swatches').innerHTML = AVATAR_CATALOG.hairColors.map(h => `
+    <button type="button" class="swatch-btn ${av.hairColor === h.hex ? 'active' : ''}"
+      style="background:${h.hex}" onclick="updateAvatarField('hairColor', '${h.hex}')"></button>
+  `).join('');
+
+  const styles = AVATAR_CATALOG.hairstyles[av.gender];
+  document.getElementById('hairstyle-options').innerHTML = styles.map(st => `
+    <button type="button" class="choice-pill ${av.hairstyle === st.id ? 'active' : ''}"
+      onclick="updateAvatarField('hairstyle', '${st.id}')">${st.label}</button>
+  `).join('');
+
+  const outfits = AVATAR_CATALOG.outfits[av.gender];
+  document.getElementById('outfit-options').innerHTML = outfits.map(of => `
+    <button type="button" class="choice-pill ${av.outfit === of.id ? 'active' : ''}"
+      onclick="updateAvatarField('outfit', '${of.id}')">${of.label}</button>
+  `).join('');
+
+  document.getElementById('trait-options').innerHTML = AVATAR_CATALOG.traits.map(tr => `
+    <button type="button" class="choice-pill ${av.trait === tr.id ? 'active' : ''}"
+      onclick="updateAvatarField('trait', '${tr.id}')">${tr.label}<br><small class="muted">${tr.desc}</small></button>
+  `).join('');
+
+  refreshCreatorStage();
+}
+
+function setAvatarGender(gender) {
+  const av = getActiveAvatar();
+  if (av.gender === gender) return;
+  av.gender = gender;
+  if (av.name === 'Aria' && gender === 'male') av.name = 'Julian';
+  if (av.name === 'Julian' && gender === 'female') av.name = 'Aria';
+  av.hairstyle = AVATAR_CATALOG.hairstyles[gender][0].id;
+  av.outfit = AVATAR_CATALOG.outfits[gender][0].id;
+  initCreatorView();
+}
+
+function updateAvatarName(val) {
+  const av = getActiveAvatar();
+  av.name = val.trim() || (av.gender === 'female' ? 'Aria' : 'Julian');
+  refreshCreatorStage();
+}
+
+function updateAvatarField(field, value) {
+  const av = getActiveAvatar();
+  av[field] = value;
+  initCreatorView();
+}
+
+function refreshCreatorStage() {
+  const av = getActiveAvatar();
+  document.getElementById('creator-avatar-svg').innerHTML = renderCharacterSVG(av);
+  document.getElementById('preview-name-display').textContent = av.name;
+  document.getElementById('preview-trait-display').textContent = `✦ ${av.trait}`;
+}
+
+function saveAvatarAndReturn() {
+  saveCurrentUser();
+  updateHeaderAndVisibility();
+  showToast('Character appearance saved!');
+  navigateTo('library');
+}
+
+// --- Interactive Story Reader (Recap + Spoiler-Free NPC Entrance) ---
+function formatStoryText(raw) {
+  const av = getActiveAvatar();
+  const isMale = av.gender === 'male';
+  return raw
+    .replaceAll('{name}', av.name)
+    .replaceAll('{title}', isMale ? 'Lord' : 'Lady')
+    .replaceAll('{he}', isMale ? 'he' : 'she')
+    .replaceAll('{him}', isMale ? 'him' : 'her')
+    .replaceAll('{his}', isMale ? 'his' : 'her');
+}
+
+function buildExpandedChapterScenes(story, chapter) {
+  if (!story.longFormPacing) return chapter.scenes;
+
+  const sensoryBeats = [
+    'Cold mist curls between the pine trunks, muffling every footstep until only your heartbeat fills the silence.',
+    'Somewhere deeper in the timberline, dry branches snap in a slow, deliberate rhythm.',
+    'A chill wind sweeps across Hollowbrook, carrying the faint scent of wet ash and pine resin.',
+    'Shadows stretch across the ground like reaching fingers whenever the clouds drift across the moon.',
+    'You tighten your grip on your flashlight, scanning the dark perimeter between the ancient evergreens.',
+    'Even the nocturnal insects have gone dead silent—leaving an unnatural stillness hanging over the ridge.'
+  ];
+
+  return chapter.scenes.map((scene, sIdx) => {
+    const enrichedLines = [];
+    scene.lines.forEach((ln, lIdx) => {
+      enrichedLines.push(ln);
+      if (lIdx % 2 === 1 && lIdx < scene.lines.length - 1) {
+        enrichedLines.push({
+          speaker: 'Narrator',
+          text: sensoryBeats[(sIdx * 3 + lIdx) % sensoryBeats.length]
+        });
+      }
+    });
+    return { ...scene, lines: enrichedLines };
+  });
+}
+   
+
+// --- Choice Continuity (whole-book memory) ---
+// State is DERIVED from saved choices every time, so replays, new chapters and edits stay consistent.
+// Options may carry:  flags:['x']  unflags:['x']  rel:{Caleb:2}  recap:'one sentence'  major:true  remember:'Caleb'
+// `when` accepts: 'optionId' | 'flag:name' | 'rel:Caleb>=3' | '!<any of those>' | [all] | {any:[...]} | fn(state)
+function computeStoryState(story) {
+  const past = ((currentUser && currentUser.choiceHistory) || []).filter(c => c.storyId === story.id);
+  const now = (typeof readerState !== 'undefined' && readerState && readerState.sessionChoices) || [];
+  const chosen = new Set([...past, ...now].map(c => c.optionId));
+  const st = { chosen, flags: {}, rel: {} };
+  story.chapters.forEach(ch => (ch.scenes || []).forEach(sc => (sc.options || []).forEach(o => {
+    if (!chosen.has(o.id)) return;
+    (o.flags || []).forEach(f => { st.flags[f] = true; });
+    (o.unflags || []).forEach(f => { delete st.flags[f]; });
+    Object.entries(o.rel || {}).forEach(([k, v]) => { st.rel[k] = (st.rel[k] || 0) + v; });
+  })));
+  return st;
+}
+
+function checkWhen(cond) {
+  if (cond === undefined || cond === null) return true;
+  const st = readerState.cont;
+  if (typeof cond === 'function') return !!cond(st);
+  if (Array.isArray(cond)) return cond.every(checkWhen);
+  if (typeof cond === 'object') return Array.isArray(cond.any) ? cond.any.some(checkWhen) : true;
+  const neg = cond.startsWith('!');
+  const key = neg ? cond.slice(1) : cond;
+  let ok;
+  if (key.startsWith('flag:')) {
+    ok = !!st.flags[key.slice(5)];
+  } else if (key.startsWith('rel:')) {
+    const m = key.slice(4).match(/^(.+?)(>=|<=|>|<|=)(-?\d+)$/);
+    const v = m ? (st.rel[m[1]] || 0) : 0, x = m ? Number(m[3]) : 0;
+    ok = !m ? false : m[2] === '>=' ? v >= x : m[2] === '<=' ? v <= x : m[2] === '>' ? v > x : m[2] === '<' ? v < x : v === x;
+  } else {
+    ok = st.chosen.has(key);
+  }
+  return neg ? !ok : ok;
+}
+
+function resolveScene(scene) {
+  const lines = scene.lines.filter(l => checkWhen(l.when));
+  const out = { ...scene, lines: lines.length ? lines : [{ speaker: 'Narrator', text: '...' }] };
+  if (scene.options) out.options = scene.options.filter(o => checkWhen(o.when));
+  return out;
+}
+
+// Recap = hand-written parts (recap / recapParts) + AUTO sentences from earlier chosen options that have `recap:`.
+// Auto sentences come from the previous `story.recapDepth` chapters (default 2) plus any option marked major:true.
+function buildRecap(chapter) {
+  const { story, chapterIndex } = readerState;
+  const manual = Array.isArray(chapter.recapParts)
+    ? chapter.recapParts.filter(p => checkWhen(p.when)).map(p => p.text)
+    : (chapter.recap ? [chapter.recap] : []);
+  const depth = story.recapDepth || 2;
+  const auto = [];
+  story.chapters.slice(0, chapterIndex).forEach((ch, idx) => (ch.scenes || []).forEach(sc => (sc.options || []).forEach(o => {
+    if (o.recap && readerState.cont.chosen.has(o.id) && (chapterIndex - idx <= depth || o.major)) auto.push(o.recap);
+  })));
+  return [...manual, ...auto].join(' ');
+}
+
+function launchChapter(storyId, chapterIndex = 0) {
+  const story = getAllStories().find(s => s.id === storyId);
+  if (!story || !story.chapters[chapterIndex]) return;
+
+  // Enforce sequential completion rule even if called directly
+  if (chapterIndex > 0) {
+    const prevCh = story.chapters[chapterIndex - 1];
+    const prevDone = currentUser && currentUser.completedEndings.some(e => e.chapterId === prevCh.id);
+    if (!prevDone) {
+      showToast(`Complete Chapter ${chapterIndex} first!`);
+      openBookHub(storyId);
+      return;
+    }
+  }
+
+  const chapter = story.chapters[chapterIndex];
+  const midSave = getMidChapterProgress(chapter.id);
+  clearReaderTimers();
+
+  readerState = {
+    story,
+    chapter,
+    chapterIndex,
+    rawScenes: buildExpandedChapterScenes(story, chapter),
+    expandedScenes: [],
+    sceneIndex: midSave ? midSave.sceneIndex : 0,
+    lineIndex: midSave ? midSave.lineIndex : 0,
+    relScore: midSave ? midSave.relScore : 1,
+    activeNpcName: midSave ? midSave.activeNpcName : null,
+    sessionChoices: midSave ? (midSave.sessionChoices || []) : [],
+    dialogueLog: midSave ? (midSave.dialogueLog || []) : [],
+    autoPlay: false,
+    autoTimer: null,
+    choiceTimer: null,
+    isTyping: false,
+    typeTimer: null
+  };
+
+  readerState.cont = computeStoryState(story);
+  readerState.expandedScenes = readerState.rawScenes.map(resolveScene);
+  const recapText = buildRecap(chapter);
+
+  document.getElementById('autoplay-btn').classList.remove('active');
+  document.getElementById('reader-book-title').textContent = `${story.title} — ${chapter.title}`;
+  document.getElementById('reader-player-portrait').innerHTML = renderCharacterSVG(getActiveAvatar());
+
+  // Hide NPC portrait initially until they enter the scene
+  const npcSlot = document.getElementById('reader-npc-portrait');
+  npcSlot.innerHTML = '';
+  npcSlot.classList.add('hidden');
+
+  navigateTo('reader');
+
+  // Show "Previously On..." Recap before starting connected chapters (Chapter 2+)
+  if (!midSave && recapText.trim().length > 0) {
+    document.getElementById('reader-backdrop').style.background = readerState.expandedScenes[0].bg;
+    document.getElementById('relationship-bar').innerHTML = '';
+    document.getElementById('reader-active-stage').classList.add('hidden');
+    document.getElementById('chapter-recap-overlay').classList.remove('hidden');
+    document.getElementById('recap-badge').textContent = `Previously in ${story.title}...`;
+    document.getElementById('recap-chapter-title').textContent = chapter.title;
+    document.getElementById('recap-text').textContent = formatStoryText(recapText);
+  } else {
+    document.getElementById('chapter-recap-overlay').classList.add('hidden');
+    document.getElementById('reader-active-stage').classList.remove('hidden');
+    renderCurrentSceneLine();
+  }
+}
+
+function dismissRecapAndStart() {
+  playSfx('tap');
+  document.getElementById('chapter-recap-overlay').classList.add('hidden');
+  document.getElementById('reader-active-stage').classList.remove('hidden');
+  renderCurrentSceneLine();
+}
+
+function highlightLocationsHTML(escapedText) {
+  const places = [
+    'Hollowbrook',
+    'Timberline',
+    'Main Street',
+    "Miller’s Diner",
+    "Miller's Diner",
+    "Miller’s Creek",
+    "Miller's Creek",
+    'Hollow Oak',
+    'Blackwater Sawmill',
+    "St. Jude’s",
+    "St. Jude's",
+    'Hollowbrook High',
+    'Blackwood Manor',
+    'Briar Bog',
+    'Elm Street',
+    'County Road 9',
+    'Sky-Tower 9',
+    'Neo-Kyoto',
+    'Astral Arena',
+    'Grand Ballroom'
+  ];
+
+  let safe = escapedText
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+  const pattern = new RegExp(`\\b(${places.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'g');
+  return safe.replace(pattern, '<span class="place-highlight">$1</span>');
+}
+
+function renderCurrentSceneLine() {
+  const { story, expandedScenes, sceneIndex, lineIndex } = readerState;
+  const scene = expandedScenes[sceneIndex];
+  const line = scene.lines[lineIndex];
+
+  document.getElementById('reader-backdrop').style.background = scene.bg;
+  const pct = Math.round(((sceneIndex + (lineIndex + 1) / scene.lines.length) / expandedScenes.length) * 100);
+  document.getElementById('reader-progress-bar').style.width = `${pct}%`;
+
+  const formattedText = formatStoryText(line.text);
+  const resolvedSpeaker = line.speaker === '{name}' ? getActiveAvatar().name : line.speaker;
+  const nameTagEl = document.getElementById('speaker-name-tag');
+  const textEl = document.getElementById('dialogue-text');
+  const dialogueBox = textEl.parentElement;
+
+  nameTagEl.textContent = resolvedSpeaker;
+
+  // Player = Left, Narrator = Center, Other Characters = Right
+  const isPlayer = line.speaker === '{name}';
+  const isNarrator = line.speaker === 'Narrator';
+  const alignClass = isNarrator ? 'align-center' : isPlayer ? 'align-left' : 'align-right';
+
+  dialogueBox.classList.remove('align-left', 'align-center', 'align-right');
+  dialogueBox.classList.add(alignClass);
+
+  // Reveal NPC portrait & HUD badge ONLY when a cast character enters the scene
+  const castMap = story.cast || {};
+  const npcSlot = document.getElementById('reader-npc-portrait');
+
+  if (castMap[line.speaker]) {
+    readerState.activeNpcName = line.speaker;
+    npcSlot.innerHTML = renderNpcSVG(castMap[line.speaker]);
+    npcSlot.classList.remove('hidden');
+    npcSlot.classList.remove('dimmed');
+    document.getElementById('reader-player-portrait').classList.add('dimmed');
+  } else {
+    if (readerState.activeNpcName) {
+      npcSlot.classList.add('dimmed');
+    }
+    document.getElementById('reader-player-portrait').classList.remove('dimmed');
+  }
+
+  if (readerState.activeNpcName) {
+    const meterLabel = story.genre === 'Horror'
+      ? `🕯️ ${readerState.activeNpcName} Bond`
+      : `❤️ ${readerState.activeNpcName} Trust`;
+    document.getElementById('relationship-bar').innerHTML = `
+      <span class="rel-badge">${meterLabel}: <strong>${readerState.relScore}</strong></span>
+    `;
+  } else {
+    document.getElementById('relationship-bar').innerHTML = '';
+  }
+
+  readerState.dialogueLog.push({ speaker: resolvedSpeaker, text: formattedText });
+  saveMidChapterProgress(story.id, readerState.chapter.id, {
+    sceneIndex,
+    lineIndex,
+    relScore: readerState.relScore,
+    activeNpcName: readerState.activeNpcName,
+    sessionChoices: readerState.sessionChoices,
+    dialogueLog: readerState.dialogueLog
+  });
+
+  document.getElementById('choices-container').innerHTML = '';
+  document.getElementById('timed-choice-bar').classList.add('hidden');
+  document.getElementById('tap-continue-hint').classList.remove('hidden');
+
+  clearInterval(readerState.typeTimer);
+  readerState.isTyping = false;
+
+  // Render full formatted text immediately & trigger Choices-style speech bubble pop
+  textEl.innerHTML = highlightLocationsHTML(formattedText);
+  dialogueBox.classList.remove('choices-bubble-pop');
+  void dialogueBox.offsetWidth;
+  dialogueBox.classList.add('choices-bubble-pop');
+
+  onLineFinished();
+}
+
+function onLineFinished() {
+  const scene = readerState.expandedScenes[readerState.sceneIndex];
+  const isLastLineInScene = readerState.lineIndex >= scene.lines.length - 1;
+
+  if (isLastLineInScene) {
+    document.getElementById('tap-continue-hint').classList.add('hidden');
+    renderSceneChoices(scene);
+  } else if (readerState.autoPlay) {
+    clearTimeout(readerState.autoTimer);
+    readerState.autoTimer = setTimeout(() => {
+      readerState.lineIndex++;
+      renderCurrentSceneLine();
+    }, 1500);
+  }
+}
+
+function advanceDialogueOnClick() {
+  const scene = readerState.expandedScenes[readerState.sceneIndex];
+  if (readerState.lineIndex < scene.lines.length - 1) {
+    playSfx('tap');
+    readerState.lineIndex++;
+    renderCurrentSceneLine();
+  }
+}
+
+function renderSceneChoices(scene) {
+  const container = document.getElementById('choices-container');
+  const playerTrait = getActiveAvatar().trait;
+
+  container.innerHTML = scene.options.map((opt, idx) => {
+    const isTraitMatch = opt.trait && opt.trait === playerTrait;
+    const isGem = Boolean(opt.gemCost);
+    const badge = isGem
+      ? `<span class="badge-gold">💎 ${opt.gemCost}</span>`
+      : isTraitMatch
+        ? `<span class="badge-gold">✦ ${opt.trait} Bonus</span>`
+        : '';
+
+    return `
+      <button class="story-choice-btn ${isGem ? 'premium' : ''} ${isTraitMatch ? 'trait-locked' : ''}"
+        onclick="selectStoryChoice(${idx})">
+        <span>${formatStoryText(opt.text)}</span>
+        ${badge}
+      </button>
+    `;
+  }).join('');
+
+  if (scene.timed) {
+    const bar = document.getElementById('timed-choice-bar');
+    const fill = document.getElementById('timed-choice-fill');
+    bar.classList.remove('hidden');
+    fill.style.transition = 'none';
+    fill.style.width = '100%';
+    setTimeout(() => {
+      fill.style.transition = 'width 8s linear';
+      fill.style.width = '0%';
+    }, 30);
+
+    clearTimeout(readerState.choiceTimer);
+    readerState.choiceTimer = setTimeout(() => {
+      showToast('⏱ Time expired! Default action taken.');
+      selectStoryChoice(0);
+    }, 8050);
+  }
+}
+
+function selectStoryChoice(optionIdx) {
+  clearTimeout(readerState.choiceTimer);
+  document.getElementById('timed-choice-bar').classList.add('hidden');
+
+  const scene = readerState.expandedScenes[readerState.sceneIndex];
+  const opt = scene.options[optionIdx];
+  const availableGems = currentUser ? currentUser.gems : 30;
+
+  if (opt.gemCost && availableGems < opt.gemCost) {
+    showToast(`Not enough Gems! You need ${opt.gemCost} 💎`);
+    return;
+  }
+
+  playSfx('choice');
+  if (opt.remember) showToast(`${opt.remember} will remember that.`);
+
+  if (opt.gemCost && currentUser) {
+    currentUser.gems -= opt.gemCost;
+    updateHeaderAndVisibility();
+  }
+
+  const traitBonus = opt.trait && opt.trait === getActiveAvatar().trait ? 1 : 0;
+  readerState.relScore += (opt.relDelta || 1) + traitBonus;
+
+  const choiceRecord = {
+    storyId: readerState.story.id,
+    storyTitle: readerState.story.title,
+    chapterId: readerState.chapter.id,
+    choiceId: scene.choiceId,
+    prompt: scene.prompt,
+    optionId: opt.id,
+    optionText: formatStoryText(opt.text),
+    globalPct: opt.globalPct || 50
+  };
+
+  readerState.sessionChoices.push(choiceRecord);
+  readerState.dialogueLog.push({ speaker: 'Your Choice', text: `➤ ${choiceRecord.optionText}` });
+
+  if (currentUser) {
+    const existingIdx = currentUser.choiceHistory.findIndex(c => c.choiceId === scene.choiceId);
+    if (existingIdx >= 0) currentUser.choiceHistory[existingIdx] = choiceRecord;
+    else currentUser.choiceHistory.push(choiceRecord);
+    saveCurrentUser();
+  }
+
+  if (opt.endingTitle) {
+    finishChapter(opt);
+  } else {
+    readerState.sceneIndex = opt.nextScene ?? readerState.sceneIndex + 1;
+    readerState.lineIndex = 0;
+    readerState.cont = computeStoryState(readerState.story);
+    readerState.expandedScenes[readerState.sceneIndex] = resolveScene(readerState.rawScenes[readerState.sceneIndex]);
+    renderCurrentSceneLine();
+  }
+}
+
+function finishChapter(endingOpt) {
+  clearReaderTimers();
+  clearMidChapterProgress(readerState.chapter.id);
+  playSfx('win');
+
+  const gemsReward = 10;
+  if (currentUser) {
+    currentUser.gems += gemsReward;
+    const alreadyCleared = currentUser.completedEndings.some(e => e.chapterId === readerState.chapter.id);
+    if (!alreadyCleared) {
+      currentUser.completedEndings.push({
+        storyId: readerState.story.id,
+        storyTitle: readerState.story.title,
+        chapterId: readerState.chapter.id,
+        endingTitle: endingOpt.endingTitle,
+        endingType: endingOpt.endingType
+      });
+    }
+    saveCurrentUser();
+    updateHeaderAndVisibility();
+  }
+
+  document.getElementById('ending-chapter-badge').textContent = readerState.chapter.title;
+  document.getElementById('ending-title').textContent = endingOpt.endingTitle;
+  document.getElementById('ending-summary-text').textContent = formatStoryText(endingOpt.endingDesc);
+  document.getElementById('ending-gems-earned').textContent = currentUser ? `+${gemsReward} 💎` : 'Guest (Unsaved)';
+  document.getElementById('ending-type-label').textContent = endingOpt.endingType;
+
+  const hasNextChapter = readerState.chapterIndex + 1 < readerState.story.chapters.length;
+  const nextBtn = document.getElementById('next-chapter-btn');
+  nextBtn.classList.toggle('hidden', !hasNextChapter);
+  if (hasNextChapter) {
+    const nextCh = readerState.story.chapters[readerState.chapterIndex + 1];
+    const alreadyUnlocked = currentUser && (currentUser.unlockedChapters || []).includes(nextCh.id);
+    nextBtn.textContent = alreadyUnlocked
+      ? `Play Chapter ${readerState.chapterIndex + 2} →`
+      : `Unlock Chapter ${readerState.chapterIndex + 2} (1 🔑) →`;
+  }
+
+  document.getElementById('ending-choices-list').innerHTML = readerState.sessionChoices.map(c => `
+    <div class="stat-row-card">
+      <div style="display:flex;justify-content:space-between;gap:10px;">
+        <strong>${c.optionText}</strong>
+        <span class="badge-gold">${c.globalPct}% chose this</span>
+      </div>
+      <div class="stat-bar-track">
+        <div class="stat-bar-fill" style="width:${c.globalPct}%"></div>
+      </div>
+      <small class="muted">${c.prompt}</small>
+    </div>
+  `).join('');
+
+  navigateTo('ending');
+}
+
+function playNextChapterFromEnding() {
+  const nextIdx = readerState.chapterIndex + 1;
+  if (nextIdx < readerState.story.chapters.length) {
+    unlockAndPlayChapter(readerState.story.id, nextIdx);
+  }
+}
+
+function toggleAutoPlay() {
+  readerState.autoPlay = !readerState.autoPlay;
+  document.getElementById('autoplay-btn').classList.toggle('active', readerState.autoPlay);
+  if (readerState.autoPlay && !readerState.isTyping) onLineFinished();
+}
+
+function openStoryLog() {
+  document.getElementById('story-log-entries').innerHTML = readerState.dialogueLog.map(entry => `
+    <div class="log-item">
+      <strong style="color:var(--gold)">${entry.speaker}:</strong> ${entry.text}
+    </div>
+  `).join('');
+  document.getElementById('modal-story-log').classList.remove('hidden');
+}
+
+function exitReader() {
+  clearReaderTimers();
+  readerState.isTyping = false;
+  readerState.autoPlay = false;
+  const autoBtn = document.getElementById('autoplay-btn');
+  if (autoBtn) autoBtn.classList.remove('active');
+  renderLibrary();
+  openBookHub(readerState.story.id);
+}
+
+function clearReaderTimers() {
+  clearInterval(readerState.typeTimer);
+  clearTimeout(readerState.autoTimer);
+  clearTimeout(readerState.choiceTimer);
+}
+
+// --- Community & Spoiler-Free Achieved Stats ---
+function renderStatsView() {
+  if (!currentUser) return;
+  const stories = getAllStories();
+  const choices = currentUser.choiceHistory;
+  const rarest = choices.length ? Math.min(...choices.map(c => c.globalPct)) + '%' : '—';
+
+  document.getElementById('player-kpi-grid').innerHTML = `
+    <div class="kpi-card"><span>Chapters Cleared</span><strong>${currentUser.completedEndings.length}</strong></div>
+    <div class="kpi-card"><span>Choices Achieved</span><strong>${choices.length}</strong></div>
+    <div class="kpi-card"><span>Rarest Choice Made</span><strong>${rarest}</strong></div>
+    <div class="kpi-card"><span>Daily Keys</span><strong>${currentUser.keys} 🔑</strong></div>
+  `;
+
+  if (!stories.some(s => s.id === activeStatsStoryId)) activeStatsStoryId = stories[0].id;
+
+  document.getElementById('stats-story-tabs').innerHTML = stories.map(s => `
+    <button class="filter-chip ${s.id === activeStatsStoryId ? 'active' : ''}"
+      onclick="selectStatsStory('${s.id}')">${s.title}</button>
+  `).join('');
+
+  const achievedForBook = choices.filter(c => c.storyId === activeStatsStoryId);
+  const container = document.getElementById('achieved-choices-container');
+
+  if (!achievedForBook.length) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:24px 10px;">
+        <p class="muted" style="margin-bottom:14px;">You haven't unlocked any choices in this story yet. Unplayed chapters stay hidden so nothing is spoiled!</p>
+        <button class="btn-primary" onclick="openBookHub('${activeStatsStoryId}')">Open Chapters</button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = achievedForBook.map(c => `
+    <div class="stat-row-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <small class="muted">${c.prompt}</small>
+          <div><strong>✓ ${c.optionText}</strong></div>
+        </div>
+        <span class="badge-gold">${c.globalPct}% of players chose this</span>
+      </div>
+      <div class="stat-bar-track">
+        <div class="stat-bar-fill" style="width:${c.globalPct}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectStatsStory(storyId) {
+  activeStatsStoryId = storyId;
+  renderStatsView();
+}
+
+// --- Auth, Profile & Self-Service Password Change ---
+function switchAuthTab(tab) {
+  document.getElementById('tab-signin').classList.toggle('active', tab === 'signin');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+  document.getElementById('signin-form').classList.toggle('hidden', tab !== 'signin');
+  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+}
+
+function handleSignIn(e) {
+  e.preventDefault();
+  const username = document.getElementById('signin-username').value.trim();
+  const password = document.getElementById('signin-password').value;
+  const accounts = getAccounts();
+  const acc = accounts[username.toLowerCase()];
+
+  if (!acc || acc.password !== password) {
+    showToast('Invalid username or password.');
+    return;
+  }
+
+  currentUser = acc;
+  syncDailyKeys(currentUser);
+  localStorage.setItem(STORAGE_KEYS.SESSION, acc.username.toLowerCase());
+  updateHeaderAndVisibility();
+  showToast(`Welcome back, ${acc.username}! (${currentUser.keys} 🔑 Keys ready)`);
+  navigateTo(acc.role === 'admin' ? 'admin' : 'library');
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const username = document.getElementById('reg-username').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const accounts = getAccounts();
+
+  if (accounts[username.toLowerCase()]) {
+    showToast('That username is already taken.');
+    return;
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const newAcc = {
+    username,
+    password,
+    role: 'player',
+    gems: 30,
+    keys: DAILY_KEYS_AMOUNT,
+    lastKeyGrantDate: todayStr,
+    unlockedChapters: [],
+    avatar: createDefaultAvatar('female'),
+    completedEndings: [],
+    choiceHistory: [],
+    streak: 0,
+    lastStreakDate: '',
+    redeemedPromos: []
+  };
+
+  accounts[username.toLowerCase()] = newAcc;
+  saveAccounts(accounts);
+  currentUser = newAcc;
+  localStorage.setItem(STORAGE_KEYS.SESSION, username.toLowerCase());
+  updateHeaderAndVisibility();
+  showToast(`Account created! +30 💎 & +4 🔑 added.`);
+  navigateTo('creator');
+}
+
+function continueAsGuest() {
+  currentUser = null;
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  updateHeaderAndVisibility();
+  navigateTo('library');
+}
+
+function signOutUser() {
+  currentUser = null;
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  if (window.location.hash === '#admin') {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  updateHeaderAndVisibility();
+  showToast('Signed out.');
+  navigateTo('library');
+}
+
+function renderProfileView() {
+  if (!currentUser) return;
+  syncDailyKeys(currentUser);
+  document.getElementById('profile-avatar-svg').innerHTML = renderCharacterSVG(currentUser.avatar);
+  document.getElementById('profile-username-title').textContent = currentUser.username;
+  document.getElementById('profile-role-badge').textContent = currentUser.role === 'admin' ? 'Administrator' : 'Reader Account';
+  document.getElementById('profile-gems').textContent = currentUser.gems;
+  document.getElementById('profile-keys').textContent = currentUser.keys;
+  document.getElementById('profile-endings').textContent = currentUser.completedEndings.length;
+
+  document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS_LIST.map(a => {
+    const unlocked = a.check(currentUser);
+    return `
+      <div class="ach-card ${unlocked ? 'unlocked' : ''}">
+        <div style="font-size:1.4rem;margin-bottom:4px;">${a.icon}</div>
+        <strong>${a.title}</strong>
+        <p class="muted" style="font-size:0.8rem;">${a.desc}</p>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('cp-feedback').textContent = '';
+  document.getElementById('change-password-form').reset();
+}
+
+function handleChangeOwnPassword(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+  const cur = document.getElementById('cp-current').value;
+  const next = document.getElementById('cp-new').value;
+  const conf = document.getElementById('cp-confirm').value;
+  const fb = document.getElementById('cp-feedback');
+
+  if (cur !== currentUser.password) {
+    fb.style.color = '#fda4af';
+    fb.textContent = 'Current password is incorrect.';
+    return;
+  }
+  if (next === cur) {
+    fb.style.color = '#fda4af';
+    fb.textContent = 'New password must be different from current password.';
+    return;
+  }
+  if (next !== conf) {
+    fb.style.color = '#fda4af';
+    fb.textContent = 'New passwords do not match.';
+    return;
+  }
+
+  currentUser.password = next;
+  saveCurrentUser();
+  fb.style.color = '#6ee7b7';
+  fb.textContent = '✓ Password updated successfully!';
+  e.target.reset();
+  showToast('Password updated!');
+}
+
+// --- Daily Streak & Promo Codes ---
+function openStreakModal() {
+  const streak = currentUser ? (currentUser.streak || 0) : 0;
+  const rewards = [5, 10, 15, 20, 25, 30, 50];
+  document.getElementById('streak-days-grid').innerHTML = rewards.map((amt, i) => `
+    <div class="streak-day ${i < streak ? 'claimed' : ''}">
+      <div>Day ${i + 1}</div>
+      <strong>+${amt}💎</strong>
+    </div>
+  `).join('');
+  document.getElementById('modal-streak').classList.remove('hidden');
+}
+
+function claimDailyStreak() {
+  if (!currentUser) {
+    showToast('Sign in to claim Daily Check-In Gems!');
+    return;
+  }
+  const today = new Date().toDateString();
+  if (currentUser.lastStreakDate === today) {
+    showToast('Already claimed today! Come back tomorrow.');
+    return;
+  }
+  const rewards = [5, 10, 15, 20, 25, 30, 50];
+  const dayIdx = (currentUser.streak || 0) % 7;
+  const earned = rewards[dayIdx];
+
+  currentUser.streak = (currentUser.streak || 0) + 1;
+  currentUser.lastStreakDate = today;
+  currentUser.gems += earned;
+  saveCurrentUser();
+  updateHeaderAndVisibility();
+  openStreakModal();
+  showToast(`Day ${currentUser.streak} streak! +${earned} 💎 claimed!`);
+}
+
+function redeemPromoCode() {
+  if (!currentUser) {
+    showToast('Sign in to redeem promo codes!');
+    return;
+  }
+  const input = document.getElementById('redeem-code-input');
+  const code = input.value.trim().toUpperCase();
+  const promos = getPromos();
+
+  if (!promos[code]) {
+    showToast('Invalid promo code.');
+    return;
+  }
+  if ((currentUser.redeemedPromos || []).includes(code)) {
+    showToast('You already redeemed this code.');
+    return;
+  }
+
+  currentUser.redeemedPromos = [...(currentUser.redeemedPromos || []), code];
+  currentUser.gems += promos[code];
+  saveCurrentUser();
+  updateHeaderAndVisibility();
+  input.value = '';
+  showToast(`Promo redeemed! +${promos[code]} 💎`);
+}
+
+// --- Private Admin Console ---
+function renderAdminView() {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  const accounts = Object.values(getAccounts());
+  const totalGems = accounts.reduce((sum, a) => sum + (a.gems || 0), 0);
+  const totalKeys = accounts.reduce((sum, a) => sum + (a.keys || 0), 0);
+  const totalEndings = accounts.reduce((sum, a) => sum + a.completedEndings.length, 0);
+
+  document.getElementById('admin-kpi-grid').innerHTML = `
+    <div class="kpi-card"><span>Joined Accounts</span><strong>${accounts.length}</strong></div>
+    <div class="kpi-card"><span>Total Gems Held</span><strong>${totalGems} 💎</strong></div>
+    <div class="kpi-card"><span>Total Keys Held</span><strong>${totalKeys} 🔑</strong></div>
+    <div class="kpi-card"><span>Chapters Cleared</span><strong>${totalEndings}</strong></div>
+  `;
+
+  renderAdminAccountsTable();
+  renderAdminPromoList();
+}
+
+function switchAdminSubtab(subtab, btn) {
+  document.querySelectorAll('.admin-tabs .filter-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('admin-subtab-accounts').classList.toggle('hidden', subtab !== 'accounts');
+  document.getElementById('admin-subtab-builder').classList.toggle('hidden', subtab !== 'builder');
+  document.getElementById('admin-subtab-promos').classList.toggle('hidden', subtab !== 'promos');
+}
+
+function renderAdminAccountsTable() {
+  const query = (document.getElementById('admin-search-input').value || '').toLowerCase();
+  const accounts = Object.values(getAccounts()).filter(a => a.username.toLowerCase().includes(query));
+
+  document.getElementById('admin-accounts-tbody').innerHTML = accounts.map(acc => `
+    <tr>
+      <td><strong>${acc.username}</strong> ${acc.role === 'admin' ? '<span class="badge-gold">Admin</span>' : ''}</td>
+      <td>${acc.avatar.name} (${acc.avatar.gender})</td>
+      <td>${acc.gems} 💎</td>
+      <td>${acc.keys ?? 4} 🔑</td>
+      <td>${acc.completedEndings.length}</td>
+      <td>
+        <button class="hud-btn" onclick="openAdminEditModal('${acc.username.toLowerCase()}')">Edit</button>
+        ${acc.role !== 'admin' ? `<button class="hud-btn" style="color:#fda4af" onclick="deletePlayerAccount('${acc.username.toLowerCase()}')">Delete</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openAdminEditModal(key) {
+  const acc = getAccounts()[key];
+  if (!acc) return;
+  document.getElementById('edit-acc-title').textContent = acc.username;
+  document.getElementById('edit-acc-username').value = key;
+  document.getElementById('edit-acc-gems').value = acc.gems;
+  document.getElementById('edit-acc-keys').value = acc.keys ?? 4;
+  document.getElementById('edit-acc-charname').value = acc.avatar.name;
+  document.getElementById('edit-acc-password').value = acc.password;
+  document.getElementById('modal-admin-edit').classList.remove('hidden');
+}
+
+function saveAdminAccountEdit(e) {
+  e.preventDefault();
+  const key = document.getElementById('edit-acc-username').value;
+  const accounts = getAccounts();
+  if (!accounts[key]) return;
+
+  accounts[key].gems = parseInt(document.getElementById('edit-acc-gems').value, 10) || 0;
+  accounts[key].keys = parseInt(document.getElementById('edit-acc-keys').value, 10) || 0;
+  accounts[key].avatar.name = document.getElementById('edit-acc-charname').value.trim();
+  accounts[key].password = document.getElementById('edit-acc-password').value;
+  saveAccounts(accounts);
+
+  if (currentUser && currentUser.username.toLowerCase() === key) {
+    currentUser = accounts[key];
+    updateHeaderAndVisibility();
+  }
+
+  closeModal('modal-admin-edit');
+  renderAdminView();
+  showToast(`Updated ${accounts[key].username}`);
+}
+
+function deletePlayerAccount(key) {
+  const accounts = getAccounts();
+  delete accounts[key];
+  saveAccounts(accounts);
+  renderAdminView();
+  showToast('Player account deleted.');
+}
+
+function grantAllBonusGems() {
+  const accounts = getAccounts();
+  Object.values(accounts).forEach(acc => { acc.gems += 25; });
+  saveAccounts(accounts);
+  if (currentUser) currentUser = accounts[currentUser.username.toLowerCase()];
+  updateHeaderAndVisibility();
+  renderAdminView();
+  showToast('Granted +25 💎 to all accounts!');
+}
+
+function grantAllBonusKeys() {
+  const accounts = getAccounts();
+  Object.values(accounts).forEach(acc => { acc.keys = (acc.keys || 0) + 4; });
+  saveAccounts(accounts);
+  if (currentUser) currentUser = accounts[currentUser.username.toLowerCase()];
+  updateHeaderAndVisibility();
+  renderAdminView();
+  showToast('Granted +4 🔑 to all accounts!');
+}
+
+function publishCustomStory(e) {
+  e.preventDefault();
+  const title = document.getElementById('sb-title').value.trim();
+  const genre = document.getElementById('sb-genre').value;
+  const desc = document.getElementById('sb-desc').value.trim();
+  const npcName = document.getElementById('sb-npc').value.trim();
+  const line1 = document.getElementById('sb-line1').value.trim();
+  const choiceA = document.getElementById('sb-choice-a').value.trim();
+  const choiceB = document.getElementById('sb-choice-b').value.trim();
+
+  const custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_STORIES) || '[]');
+  const storyId = 'custom_' + Date.now();
+
+  custom.push({
+    id: storyId,
+    title,
+    genre,
+    coverGradient: 'linear-gradient(135deg, #1e293b 0%, #7f1d1d 55%, #f59e0b 100%)',
+    description: desc,
+    cast: {
+      [npcName]: { name: npcName, skin: '#eab896', hairColor: '#18181f', outfitPrimary: '#1e293b', outfitAccent: '#f5c469' }
+    },
+    chapters: [
+      {
+        id: storyId + '_ch1',
+        number: 1,
+        title: 'Chapter 1: Into the Unknown',
+        summary: desc,
+        recap: '',
+        scenes: [
+          {
+            bg: 'linear-gradient(180deg, #162436 0%, #0b0d13 100%)',
+            lines: [
+              { speaker: 'Narrator', text: line1 },
+              { speaker: npcName, text: 'The decision rests in your hands, {name}. What do we do?' }
+            ],
+            choiceId: storyId + '_c1',
+            prompt: 'Choose your path:',
+            timed: false,
+            options: [
+              { id: storyId + '_a', text: choiceA, globalPct: 54, relDelta: 3, endingTitle: 'Path of Valor', endingType: 'Bold Ending', endingDesc: `Alongside ${npcName}, your fearless decision changed everything forever.` },
+              { id: storyId + '_b', text: choiceB, globalPct: 46, relDelta: 3, endingTitle: 'Path of Wisdom', endingType: 'Diplomatic Ending', endingDesc: `Through sharp strategy with ${npcName}, you turned an impossible crisis into triumph.` }
+            ]
+          }
+        ]
+      }
+    ]
+  });
+
+  localStorage.setItem(STORAGE_KEYS.CUSTOM_STORIES, JSON.stringify(custom));
+  e.target.reset();
+  showToast(`"${title}" published to Library!`);
+}
+
+function createPromoCode(e) {
+  e.preventDefault();
+  const code = document.getElementById('promo-new-code').value.trim().toUpperCase();
+  const gems = parseInt(document.getElementById('promo-new-gems').value, 10) || 25;
+  const promos = getPromos();
+  promos[code] = gems;
+  localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify(promos));
+  e.target.reset();
+  renderAdminPromoList();
+  showToast(`Promo code ${code} (+${gems} 💎) created!`);
+}
+
+function renderAdminPromoList() {
+  const promos = getPromos();
+  document.getElementById('admin-promo-list').innerHTML = Object.entries(promos).map(([code, gems]) => `
+    <span class="badge-gold">${code}: +${gems} 💎</span>
+  `).join('');
+}
+
+// --- Modal Helpers & Boot ---
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+function closeModalOnBg(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+    navigateTo(currentUser && currentUser.role === 'admin' ? 'admin' : 'auth');
+  }
+});
+
+(function initApp() {
+  const savedSession = localStorage.getItem(STORAGE_KEYS.SESSION);
+  if (savedSession) {
+    const accounts = getAccounts();
+    if (accounts[savedSession]) {
+      currentUser = accounts[savedSession];
+      syncDailyKeys(currentUser);
+    }
+  }
+
+  updateHeaderAndVisibility();
+  renderLibrary();
+
+  if (window.location.hash === '#admin') {
+    navigateTo(currentUser && currentUser.role === 'admin' ? 'admin' : 'auth');
+  }
+})();
+// --- Story Reset & Half-Key + 10 Gems Refund ---
+function calculateStoryResetRefund(story) {
+  if (!currentUser || !story) return { keysSpent: 0, keysRefund: 0, gemsRefund: 0 };
+  // Chapter 1 (index 0) is always free; count paid unlocked chapters (index >= 1)
+  const paidChapterIds = story.chapters.slice(1).map(ch => ch.id);
+  const keysSpent = paidChapterIds.filter(id => (currentUser.unlockedChapters || []).includes(id)).length;
+
+  const keysRefund = Math.floor(keysSpent / 2);
+  const gemsRefund = (keysSpent % 2 === 1) ? 10 : 0; // Odd keys spent -> leftover half refunded as 10 Diamonds
+  return { keysSpent, keysRefund, gemsRefund };
+}
+
+function openResetStoryModal() {
+  if (!currentUser) return;
+  const story = getAllStories().find(s => s.id === activeHubStoryId);
+  if (!story) return;
+
+  const { keysSpent, keysRefund, gemsRefund } = calculateStoryResetRefund(story);
+  document.getElementById('reset-story-warning-text').textContent =
+    `Are you sure you want to reset "${story.title}"? You spent ${keysSpent} 🔑 Key${keysSpent === 1 ? '' : 's'} on this story.`;
+
+  let refundText = `+${keysRefund} 🔑 Key${keysRefund === 1 ? '' : 's'}`;
+  if (gemsRefund > 0) refundText += ` & +${gemsRefund} 💎 Diamonds`;
+  document.getElementById('reset-refund-preview').textContent = refundText;
+
+  document.getElementById('modal-reset-story').classList.remove('hidden');
+}
+
+function confirmResetStory() {
+  if (!currentUser) return;
+  const story = getAllStories().find(s => s.id === activeHubStoryId);
+  if (!story) return;
+
+  const { keysRefund, gemsRefund } = calculateStoryResetRefund(story);
+  const storyChapterIds = story.chapters.map(c => c.id);
+
+  // Wipe unlocked chapters, completed endings, and choice history for this story only
+  currentUser.unlockedChapters = (currentUser.unlockedChapters || []).filter(id => !storyChapterIds.includes(id));
+  currentUser.completedEndings = currentUser.completedEndings.filter(e => e.storyId !== story.id);
+  currentUser.choiceHistory = currentUser.choiceHistory.filter(c => c.storyId !== story.id);
+  storyChapterIds.forEach(id => clearMidChapterProgress(id));
+
+  // Apply refund
+  currentUser.keys += keysRefund;
+  currentUser.gems += gemsRefund;
+
+  saveCurrentUser();
+  updateHeaderAndVisibility();
+  closeModal('modal-reset-story');
+  renderLibrary();
+  openBookHub(story.id);
+
+  const rewardMsg = gemsRefund > 0
+    ? `+${keysRefund} 🔑 & +${gemsRefund} 💎 refunded!`
+    : `+${keysRefund} 🔑 refunded!`;
+  showToast(`Story reset! ${rewardMsg}`);
+}
+
+// --- Clickable Diamonds Vault Modal ---
+function openGemsModal() {
+  const bal = currentUser ? currentUser.gems : 30;
+  document.getElementById('gems-modal-balance').textContent = bal;
+  document.getElementById('modal-gems').classList.remove('hidden');
+}
+
+function exchangeGemsForKey() {
+  if (!currentUser) {
+    showToast('Sign in first to exchange Diamonds for Keys!');
+    return;
+  }
+  if (currentUser.gems < 15) {
+    showToast('You need at least 15 💎 Diamonds for 1 Key.');
+    return;
+  }
+  currentUser.gems -= 15;
+  currentUser.keys += 1;
+  saveCurrentUser();
+  updateHeaderAndVisibility();
+  document.getElementById('gems-modal-balance').textContent = currentUser.gems;
+  if (document.getElementById('view-chapters').classList.contains('active')) {
+    openBookHub(activeHubStoryId);
+  }
+  showToast('Exchanged 15 💎 for +1 🔑 Key!');
+}

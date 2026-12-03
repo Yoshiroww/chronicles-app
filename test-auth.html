@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Test Account & Save</title>
+</head>
+<body>
+  <h2>Sign Up / Log In</h2>
+  <input id="email" type="email" placeholder="Email" />
+  <input id="password" type="password" placeholder="Password" />
+  <button id="signup-btn">Sign Up</button>
+  <button id="login-btn">Log In</button>
+  <button id="logout-btn">Log Out</button>
+
+  <h3>Saved User Data</h3>
+  <input id="note" type="text" placeholder="Type something to save..." />
+  <button id="save-btn">Save</button>
+  <button id="load-btn">Load</button>
+
+  <pre id="status"></pre>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const supabase = createClient('https://symbnaaymfzdwvaxopyp.supabase.co', 'sb_publishable_a7YhgOYhCHceyliC0azVWg_6Jo8WOei');
+    const statusEl = document.getElementById('status');
+    const show = (msg) => { statusEl.textContent = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 2); };
+
+    document.getElementById('signup-btn').onclick = async () => {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      show(error ? error.message : { signedUp: data.user?.email, sessionActive: Boolean(data.session) });
+    };
+
+    document.getElementById('login-btn').onclick = async () => {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      show(error ? error.message : { loggedIn: data.user?.email });
+    };
+
+    document.getElementById('logout-btn').onclick = async () => {
+      const { error } = await supabase.auth.signOut();
+      show(error ? error.message : 'Logged out');
+    };
+
+    document.getElementById('save-btn').onclick = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return show('Log in first');
+      const note = document.getElementById('note').value;
+      const { error } = await supabase
+        .from('user_progress')
+        .upsert({ user_id: user.id, data: { note }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      show(error ? error.message : 'Saved!');
+    };
+
+    document.getElementById('load-btn').onclick = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return show('Log in first');
+      const { data, error } = await supabase
+        .from('user_progress')
+        .select('data, updated_at')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      show(error ? error.message : (data || 'No saved data yet'));
+    };
+  </script>
+</body>
+</html>

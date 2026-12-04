@@ -824,7 +824,7 @@ function launchChapter(storyId, chapterIndex = 0) {
     chapterIndex,
     rawScenes: buildExpandedChapterScenes(story, chapter),
     expandedScenes: [],
-    sceneIndex: midSave ? midSave.sceneIndex : 0,
+    sceneIndex: 0,
     lineIndex: midSave ? midSave.lineIndex : 0,
     relScore: midSave ? midSave.relScore : 1,
     activeNpcName: midSave ? midSave.activeNpcName : null,
@@ -837,9 +837,12 @@ function launchChapter(storyId, chapterIndex = 0) {
     typeTimer: null
   };
 
+  readerState.cont = computeStoryState(story);
+  const startSceneIndex = resolveChapterStartScene(chapter);
+  readerState.sceneIndex = midSave ? midSave.sceneIndex : startSceneIndex;
+
   recordPlayerBookActivity(story, chapter, readerState.sceneIndex);
 
-  readerState.cont = computeStoryState(story);
   readerState.expandedScenes = readerState.rawScenes.map(resolveScene);
   const recapText = buildRecap(chapter);
 
@@ -856,7 +859,7 @@ function launchChapter(storyId, chapterIndex = 0) {
 
   // Show "Previously On..." Recap before starting connected chapters (Chapter 2+)
   if (!midSave && recapText.trim().length > 0) {
-    document.getElementById('reader-backdrop').style.background = readerState.expandedScenes[0].bg;
+    document.getElementById('reader-backdrop').style.background = readerState.expandedScenes[startSceneIndex].bg;
     document.getElementById('relationship-bar').innerHTML = '';
     document.getElementById('reader-active-stage').classList.add('hidden');
     document.getElementById('chapter-recap-overlay').classList.remove('hidden');
@@ -1980,3 +1983,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     console.error("Session restore error:", err);
   }
 });
+```[cite: 12]
+
+Send **`ilid_ch1.js`** next whenever you're ready!

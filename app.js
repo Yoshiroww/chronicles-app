@@ -1416,7 +1416,7 @@ function renderProfileView() {
   document.getElementById('change-password-form').reset();
 }
 
-function handleChangeOwnPassword(e) {
+async function handleChangeOwnPassword(e) {
   e.preventDefault();
   if (!currentUser) return;
   const cur = document.getElementById('cp-current').value;
@@ -1424,14 +1424,22 @@ function handleChangeOwnPassword(e) {
   const conf = document.getElementById('cp-confirm').value;
   const fb = document.getElementById('cp-feedback');
 
-  if (cur !== currentUser.password) {
-    fb.style.color = '#fda4af';
-    fb.textContent = 'Current password is incorrect.';
-    return;
+  if (!isRecoverySession) {
+    if (cur !== currentUser.password) {
+      fb.style.color = '#fda4af';
+      fb.textContent = 'Current password is incorrect.';
+      return;
+    }
+    if (next === cur) {
+      fb.style.color = '#fda4af';
+      fb.textContent = 'New password must be different from current password.';
+      return;
+    }
   }
-  if (next === cur) {
+
+  if (next.length < 6) {
     fb.style.color = '#fda4af';
-    fb.textContent = 'New password must be different from current password.';
+    fb.textContent = 'Password must be at least 6 characters for Supabase.';
     return;
   }
   if (next !== conf) {
@@ -1440,6 +1448,14 @@ function handleChangeOwnPassword(e) {
     return;
   }
 
+  const { error } = await sb.auth.updateUser({ password: next });
+  if (error) {
+    fb.style.color = '#fda4af';
+    fb.textContent = error.message;
+    return;
+  }
+
+  isRecoverySession = false;
   currentUser.password = next;
   saveCurrentUser();
   fb.style.color = '#6ee7b7';
@@ -1447,7 +1463,6 @@ function handleChangeOwnPassword(e) {
   e.target.reset();
   showToast('Password updated!');
 }
-
 // --- Daily Streak & Promo Codes ---
 function openStreakModal() {
   const streak = currentUser ? (currentUser.streak || 0) : 0;

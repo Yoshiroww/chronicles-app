@@ -12,7 +12,7 @@
 <body>
   <div id="toast-container"></div>
 
-  <!-- Top Navigation Header -->
+<!-- Top Navigation Header -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand" onclick="navigateTo('library')">
@@ -28,21 +28,21 @@
       </nav>
 
       <div class="topbar-actions">
-        <!-- FIX: this wrapper was never closed and swallowed the pills below -->
-        <div class="lang-dropdown-wrap"></div>
-
+        <div class="lang-dropdown-wrap">
+          
+         
         <button class="pill-btn streak-pill" id="streak-header-btn" onclick="openStreakModal()" title="Daily Check-In & Promo Codes">
-          <span id="streak-count-label">0d</span>
+		<span id="streak-count-label">0d</span>
           <span>🔥</span>
         </button>
 
         <div class="pill-btn key-pill" title="Chapter Keys (Auto-refills to 4 daily if below 4)">
-          <span id="key-balance-label">4</span>
-          <span>🔑</span>
-        </div>
+<span id="key-balance-label">4</span>
+  <span>🔑</span>
+</div>
 
         <button class="pill-btn gem-pill" onclick="openGemsModal()" title="Your Gems Vault & Key Exchange">
-          <span id="gem-balance-label">30</span>
+		<span id="gem-balance-label">30</span>
           <span>💎</span>
         </button>
 
@@ -51,8 +51,7 @@
           <span id="account-header-label" data-i18n="btn_signin">Sign In</span>
         </button>
 
-        <button class="pill-btn" id="sound-toggle-btn" onclick="toggleAudio()" title="Toggle Sound Effects">🔊</button>
-      </div>
+<button class="pill-btn" id="sound-toggle-btn" onclick="toggleAudio()" title="Toggle Sound Effects">🔊</button>      </div>
     </div>
   </header>
 
@@ -102,7 +101,7 @@
       <div class="section-header">
         <button class="btn-secondary" data-i18n="btn_back_library" onclick="navigateTo('library')">← Back to Library</button>
         <div class="pill-btn key-pill">
-          <strong id="hub-key-label">4</strong>
+		<strong id="hub-key-label">4</strong>
           <span>🔑</span>
         </div>
       </div>
@@ -299,17 +298,16 @@
             <input type="text" id="signin-email" class="input-field" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
           </div>
           <div class="control-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label for="signin-password" style="margin:0;">Password / PIN</label>
-              <button type="button" onclick="handleForgotPassword()" style="background:none; border:none; padding:0; color:#f5c451; font-size:0.82rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px;">
-                Forgot password?
-              </button>
-            </div>
-            <div class="pw-wrap">
-              <input type="password" id="signin-password" class="input-field" required placeholder="Enter password" />
-              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('signin-password', this)">👁</button>
-            </div>
-          </div> <!-- FIX: this closing tag was missing (main cause of the empty card) -->
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <label for="signin-password" style="margin:0;">Password / PIN</label>
+    <button type="button" onclick="handleForgotPassword()" style="background:none; border:none; padding:0; color:#f5c451; font-size:0.82rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px;">
+      Forgot password?
+    </button>
+  </div>
+  <div class="pw-wrap">
+  <input type="password" id="signin-password" class="input-field" required placeholder="Enter password" />
+  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('signin-password', this)">👁</button>
+</div>
           <button type="submit" class="btn-primary full-width">Sign In</button>
         </form>
 
@@ -323,9 +321,9 @@
           <div class="control-group">
             <label>Create Password / PIN (min 4 chars)</label>
             <div class="pw-wrap">
-              <input type="password" id="reg-password" class="input-field" minlength="4" required placeholder="Create password" />
-              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('reg-password', this)">👁</button>
-            </div>
+  <input type="password" id="reg-password" class="input-field" minlength="4" required placeholder="Create password" />
+  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('reg-password', this)">👁</button>
+</div>
           </div>
           <button type="submit" class="btn-primary full-width">Create Account &amp; Claim 30 💎 + 4 🔑</button>
         </form>
@@ -380,25 +378,22 @@
               <div class="control-group">
                 <label>Current Password</label>
                 <div class="pw-wrap">
-                  <input type="password" id="cp-current" class="input-field" required placeholder="Enter current password" />
-                  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('cp-current', this)">👁</button>
-                </div>
-              </div> <!-- FIX: was missing -->
+  <input type="password" id="cp-current" class="input-field" required placeholder="Enter current password" />
+  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('cp-current', this)">👁</button>
+</div>
               <div class="form-row-2">
                 <div class="control-group">
                   <label>New Password (min 4 chars)</label>
                   <div class="pw-wrap">
-                    <input type="password" id="cp-new" class="input-field" minlength="4" required placeholder="New password" />
-                    <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('cp-new', this)">👁</button>
-                  </div>
-                </div> <!-- FIX: was missing -->
+  <input type="password" id="cp-new" class="input-field" minlength="4" required placeholder="New password" />
+  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('cp-new', this)">👁</button>
+</div>
                 <div class="control-group">
                   <label>Confirm New Password</label>
                   <div class="pw-wrap">
-                    <input type="password" id="cp-confirm" class="input-field" minlength="4" required placeholder="Repeat new password" />
-                    <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('cp-confirm', this)">👁</button>
-                  </div>
-                </div> <!-- FIX: was missing -->
+  <input type="password" id="cp-confirm" class="input-field" minlength="4" required placeholder="Repeat new password" />
+  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('cp-confirm', this)">👁</button>
+</div>
               </div>
               <div id="cp-feedback" class="form-feedback"></div>
               <button type="submit" class="btn-primary">Update Password</button>
@@ -545,81 +540,78 @@
     </div>
   </div>
 
-  <!-- MODAL: RESET STORY CONFIRMATION -->
-  <div id="modal-reset-story" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-reset-story')">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Reset Story Progress?</h3>
-        <button class="icon-btn" onclick="closeModal('modal-reset-story')">✕</button>
-      </div>
-      <p class="muted" id="reset-story-warning-text" style="line-height:1.6;margin-bottom:14px;">
-        Are you sure you want to reset this story? All unlocked chapters and completed progress for this book will be cleared.
-      </p>
-      <div class="panel-box" style="background:var(--bg-deep);margin-bottom:18px;text-align:center;">
-        <span class="muted" style="font-size:0.85rem;">Key Refund Calculation</span>
-        <div id="reset-refund-preview" style="font-size:1.15rem;font-weight:700;color:var(--gold);margin-top:6px;">
-          +0 🔑 Keys
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;">
-        <button class="btn-secondary" onclick="closeModal('modal-reset-story')">Cancel</button>
-        <button class="btn-danger" onclick="confirmResetStory()">Yes, Reset Story</button>
+  
+<!-- MODAL: RESET STORY CONFIRMATION -->
+<div id="modal-reset-story" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-reset-story')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Reset Story Progress?</h3>
+      <button class="icon-btn" onclick="closeModal('modal-reset-story')">✕</button>
+    </div>
+    <p class="muted" id="reset-story-warning-text" style="line-height:1.6;margin-bottom:14px;">
+      Are you sure you want to reset this story? All unlocked chapters and completed progress for this book will be cleared.
+    </p>
+    <div class="panel-box" style="background:var(--bg-deep);margin-bottom:18px;text-align:center;">
+      <span class="muted" style="font-size:0.85rem;">Key Refund Calculation</span>
+      <div id="reset-refund-preview" style="font-size:1.15rem;font-weight:700;color:var(--gold);margin-top:6px;">
+        +0 🔑 Keys
       </div>
     </div>
-  </div>
-
-  <!-- MODAL: DIAMONDS VAULT & EXCHANGE -->
-  <div id="modal-gems" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-gems')">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>💎 Diamonds Vault</h3>
-        <button class="icon-btn" onclick="closeModal('modal-gems')">✕</button>
-      </div>
-      <div class="panel-box" style="background:var(--bg-deep);text-align:center;margin-bottom:16px;">
-        <span class="muted">Current Balance</span>
-        <div style="font-size:1.8rem;font-weight:800;color:var(--gold);margin-top:4px;">
-          <span id="gems-modal-balance">30</span> 💎
-        </div>
-      </div>
-      <p class="muted" style="margin-bottom:14px;line-height:1.55;">
-        Use Diamonds to unlock special collector scenes inside chapters, or exchange <strong>15 💎</strong> for an extra <strong>1 🔑 Key</strong> anytime.
-      </p>
-      <div style="display:grid;gap:10px;">
-        <button class="btn-primary full-width" onclick="exchangeGemsForKey()">Exchange 15 💎 → 1 🔑 Key</button>
-        <button class="btn-secondary full-width" onclick="closeModal('modal-gems'); openStreakModal();">Daily Check-In &amp; Promo Codes</button>
-      </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeModal('modal-reset-story')">Cancel</button>
+      <button class="btn-danger" onclick="confirmResetStory()">Yes, Reset Story</button>
     </div>
   </div>
+</div>
 
-  <!-- MODAL: SET NEW PASSWORD (after reset email link) -->
-  <!-- FIX: switched to modal-overlay / modal-box to match the other modals, closed the missing control-group div, added click-outside-to-close -->
-  <div id="modal-reset-password" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-reset-password')">
-    <div class="modal-box" style="max-width:400px;">
-      <h3 style="margin-top:0;">Set New Password</h3>
-      <p class="muted" style="font-size:0.9rem;">Enter a new password for your Chronicles account (minimum 6 characters).</p>
-      <form onsubmit="submitNewPassword(event)">
-        <div class="control-group">
-          <label for="new-reset-password">New Password</label>
-          <div class="pw-wrap">
-            <input type="password" id="new-reset-password" class="input-field" minlength="6" required placeholder="Enter new password" />
-            <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('new-reset-password', this)">👁</button>
-          </div>
-        </div> <!-- FIX: was missing -->
-        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
-          <button type="button" class="hud-btn" onclick="closeModal('modal-reset-password')">Cancel</button>
-          <button type="submit" class="btn-primary">Update Password</button>
-        </div>
-      </form>
+<!-- MODAL: DIAMONDS VAULT & EXCHANGE -->
+<div id="modal-gems" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-gems')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>💎 Diamonds Vault</h3>
+      <button class="icon-btn" onclick="closeModal('modal-gems')">✕</button>
+    </div>
+    <div class="panel-box" style="background:var(--bg-deep);text-align:center;margin-bottom:16px;">
+      <span class="muted">Current Balance</span>
+      <div style="font-size:1.8rem;font-weight:800;color:var(--gold);margin-top:4px;">
+        <span id="gems-modal-balance">30</span> 💎
+      </div>
+    </div>
+    <p class="muted" style="margin-bottom:14px;line-height:1.55;">
+      Use Diamonds to unlock special collector scenes inside chapters, or exchange <strong>15 💎</strong> for an extra <strong>1 🔑 Key</strong> anytime.
+    </p>
+    <div style="display:grid;gap:10px;">
+      <button class="btn-primary full-width" onclick="exchangeGemsForKey()">Exchange 15 💎 → 1 🔑 Key</button>
+      <button class="btn-secondary full-width" onclick="closeModal('modal-gems'); openStreakModal();">Daily Check-In &amp; Promo Codes</button>
     </div>
   </div>
+</div>
+	<div id="modal-reset-password" class="modal-backdrop hidden">
+  <div class="modal-card" style="max-width:400px;">
+    <h3 style="margin-top:0;">Set New Password</h3>
+    <p class="muted" style="font-size:0.9rem;">Enter a new password for your Chronicles account (minimum 6 characters).</p>
+    <form onsubmit="submitNewPassword(event)">
+      <div class="control-group">
+        <label for="new-reset-password">New Password</label>
+        <div class="pw-wrap">
+  <input type="password" id="new-reset-password" class="input-field" minlength="6" required placeholder="Enter new password" />
+  <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('new-reset-password', this)">👁</button>
 
-  <script src="i18n.js"></script>
-  <script src="chapters/ilid_ch1.js"></script>
-  <script src="chapters/ilid_ch2.js"></script>
-  <script src="chapters/ilid_ch3.js"></script>
-  <script src="chapters/ilid_ch4.js"></script>
-  <script src="stories.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="hud-btn" onclick="closeModal('modal-reset-password')">Cancel</button>
+        <button type="submit" class="btn-primary">Update Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="i18n.js"></script>
+<script src="chapters/ilid_ch1.js"></script>
+<script src="chapters/ilid_ch2.js"></script>
+<script src="chapters/ilid_ch3.js"></script>
+<script src="chapters/ilid_ch4.js"></script>
+<script src="stories.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
 </body>
 </html>

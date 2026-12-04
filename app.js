@@ -1,3 +1,11 @@
+function togglePassword(inputId, btnEl) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btnEl.textContent = show ? '🙈' : '👁';
+  btnEl.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+}
 const INITIAL_URL = window.location.href;
 let isRecoverySession = INITIAL_URL.includes('type=recovery') || INITIAL_URL.includes('code=');
 

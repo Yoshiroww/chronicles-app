@@ -2,6 +2,14 @@ const SUPABASE_URL = "https://symbnaaymfzdwvaxopyp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_a7YhgOYhCHceyliC0azVWg_6Jo8WOei";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    document.getElementById('modal-reset-password')?.classList.remove('hidden');
+  }
+});
+
+
 let supabaseUser = null;
 async function saveCloudProgress(playerState) {
   if (!supabaseUser) return;
@@ -1198,6 +1206,46 @@ function switchAuthTab(tab) {
   document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
 }
 
+async function handleForgotPassword() {
+  const emailInput = document.getElementById('signin-email');
+  const email = (emailInput?.value || '').trim().toLowerCase();
+
+  if (!email) {
+    showToast('Type your email address above first, then click Forgot password.');
+    emailInput?.focus();
+    return;
+  }
+
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://yoshiroww.github.io/chronicles-app/'
+  });
+
+  if (error) {
+    showToast('Could not send reset email: ' + error.message);
+    return;
+  }
+
+  showToast(`Password reset link sent to ${email}! Check your inbox.`);
+}
+
+async function submitNewPassword(e) {
+  e.preventDefault();
+  const newPassword = document.getElementById('new-reset-password').value;
+  if (!newPassword || newPassword.length < 6) {
+    showToast('Password must be at least 6 characters.');
+    return;
+  }
+
+  const { error } = await sb.auth.updateUser({ password: newPassword });
+  if (error) {
+    showToast('Password update failed: ' + error.message);
+    return;
+  }
+
+  document.getElementById('new-reset-password').value = '';
+  closeModal('modal-reset-password');
+  showToast('Password updated! You are now signed in.');
+}
 async function handleSignIn(e) {
   e.preventDefault();
   const id = document.getElementById('signin-email').value.trim().toLowerCase();

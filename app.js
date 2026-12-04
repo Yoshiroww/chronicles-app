@@ -1445,12 +1445,37 @@ function redeemPromoCode() {
 }
 
 // --- Private Admin Console ---
-function renderAdminView() {
+let adminCloudCache = [];
+
+async function fetchAllCloudAccounts() {
+  if (!currentUser || currentUser.role !== 'admin') return [];
+  const { data, error } = await sb
+    .from('user_progress')
+    .select('user_id, data, updated_at')
+    .order('updated_at', { ascending: false });
+
+  if (error) {
+    console.error('Admin fetch error:', error.message);
+    showToast('Failed to load cloud players.');
+    return [];
+  }
+
+  adminCloudCache = (data || [])
+    .filter(row => row.data && row.data.username)
+    .map(row => ({
+      user_id: row.user_id,
+      ...row.data
+    }));
+
+  return adminCloudCache;
+}
+
+async function renderAdminView() {
   if (!currentUser || currentUser.role !== 'admin') return;
-  const accounts = Object.values(getAccounts());
+  const accounts = await fetchAllCloudAccounts();
   const totalGems = accounts.reduce((sum, a) => sum + (a.gems || 0), 0);
   const totalKeys = accounts.reduce((sum, a) => sum + (a.keys || 0), 0);
-  const totalEndings = accounts.reduce((sum, a) => sum + a.completedEndings.length, 0);
+  const totalEndings = accounts.reduce((sum, a) => sum + (a.completedEndings?.length || 0), 0);
 
   document.getElementById('admin-kpi-grid').innerHTML = `
     <div class="kpi-card"><span>Joined Accounts</span><strong>${accounts.length}</strong></div>
@@ -1473,73 +1498,112 @@ function switchAdminSubtab(subtab, btn) {
 
 function renderAdminAccountsTable() {
   const query = (document.getElementById('admin-search-input').value || '').toLowerCase();
-  const accounts = Object.values(getAccounts()).filter(a => (a.username.toLowerCase().includes(query) || (a.email || '').toLowerCase().includes(query)));
+  const accounts = adminCloudCache.filter(a =>
+    (a.username || '').toLowerCase().includes(query) ||
+    (a.email || '').toLowerCase().includes(query)
+  );
 
   document.getElementById('admin-accounts-tbody').innerHTML = accounts.map(acc => `
     <tr>
       <td><strong>${acc.username}</strong>${acc.email ? `<div class="muted" style="font-size:.8em">${acc.email}</div>` : ''} ${acc.role === 'admin' ? '<span class="badge-gold">Admin</span>' : ''}</td>
-      <td>${acc.avatar.name} (${acc.avatar.gender})</td>
-      <td>${acc.gems} 💎</td>
+      <td>${acc.avatar?.name || 'Reader'} (${acc.avatar?.gender || 'female'})</td>
+      <td>${acc.gems ?? 0} 💎</td>
       <td>${acc.keys ?? 4} 🔑</td>
-      <td>${acc.completedEndings.length}</td>
+      <td>${acc.completedEndings?.length || 0}</td>
       <td>
-        <button class="hud-btn" onclick="openAdminEditModal('${acc.username.toLowerCase()}')">Edit</button>
-        ${acc.role !== 'admin' ? `<button class="hud-btn" style="color:#fda4af" onclick="deletePlayerAccount('${acc.username.toLowerCase()}')">Delete</button>` : ''}
+        <button class="hud-btn" onclick="openAdminEditModal('${acc.user_id}')">Edit</button>
+        ${acc.role !== 'admin' ? `<button class="hud-btn" style="color:#fda4af" onclick="deletePlayerAccount('${acc.user_id}')">Delete</button>` : ''}
       </td>
     </tr>
   `).join('');
 }
 
-function openAdminEditModal(key) {
-  const acc = getAccounts()[key];
+function openAdminEditModal(userId) {
+  const acc = adminCloudCache.find(a => a.user_id === userId);
   if (!acc) return;
   document.getElementById('edit-acc-title').textContent = acc.username;
-  document.getElementById('edit-acc-username').value = key;
-  document.getElementById('edit-acc-gems').value = acc.gems;
+  document.getElementById('edit-acc-username').value = userId;
+  document.getElementById('edit-acc-gems').value = acc.gems ?? 0;
   document.getElementById('edit-acc-keys').value = acc.keys ?? 4;
-  document.getElementById('edit-acc-charname').value = acc.avatar.name;
-  document.getElementById('edit-acc-password').value = acc.password;
+  document.getElementById('edit-acc-charname').value = acc.avatar?.name || '';
+  const pwInput = document.getElementById('edit-acc-password');
+  if (pwInput) pwInput.value = '';
   document.getElementById('modal-admin-edit').classList.remove('hidden');
 }
 
-function saveAdminAccountEdit(e) {
+async function saveAdminAccountEdit(e) {
   e.preventDefault();
-  const key = document.getElementById('edit-acc-username').value;
-  const accounts = getAccounts();
-  if (!accounts[key]) return;
+  const userId = document.getElementById('edit-acc-username').value;
+  const acc = adminCloudCache.find(a => a.user_id === userId);
+  if (!acc) return;
 
-  accounts[key].gems = parseInt(document.getElementById('edit-acc-gems').value, 10) || 0;
-  accounts[key].keys = parseInt(document.getElementById('edit-acc-keys').value, 10) || 0;
-  accounts[key].avatar.name = document.getElementById('edit-acc-charname').value.trim();
-  accounts[key].password = document.getElementById('edit-acc-password').value;
-  saveAccounts(accounts);
+  const updatedData = { ...acc };
+  delete updatedData.user_id;
+  updatedData.gems = parseInt(document.getElementById('edit-acc-gems').value, 10) || 0;
+  updatedData.keys = parseInt(document.getElementById('edit-acc-keys').value, 10) || 0;
+  if (!updatedData.avatar) updatedData.avatar = createDefaultAvatar('female');
+  updatedData.avatar.name = document.getElementById('edit-acc-charname').value.trim();
 
-  if (currentUser && currentUser.username.toLowerCase() === key) {
-    currentUser = accounts[key];
+  const { error } = await sb
+    .from('user_progress')
+    .update({
+      data: updatedData,
+      updated_at: new Date().toISOString()
+    })
+    .eq('user_id', userId);
+
+  if (error) {
+    showToast('Cloud update failed: ' + error.message);
+    return;
+  }
+
+  if (supabaseUser && supabaseUser.id === userId) {
+    currentUser = updatedData;
+    saveCurrentUser();
     updateHeaderAndVisibility();
   }
 
   closeModal('modal-admin-edit');
-  renderAdminView();
-  showToast(`Updated ${accounts[key].username}`);
+  await renderAdminView();
+  showToast(`Updated ${updatedData.username}`);
 }
 
-function deletePlayerAccount(key) {
-  const accounts = getAccounts();
-  delete accounts[key];
-  saveAccounts(accounts);
-  renderAdminView();
-  showToast('Player account deleted.');
+async function deletePlayerAccount(userId) {
+  const { error } = await sb
+    .from('user_progress')
+    .delete()
+    .eq('user_id', userId);
+
+  if (error) {
+    showToast('Delete failed: ' + error.message);
+    return;
+  }
+
+  await renderAdminView();
+  showToast('Player progress deleted.');
 }
 
-function grantAllBonusGems() {
-  const accounts = getAccounts();
-  Object.values(accounts).forEach(acc => { acc.gems += 25; });
-  saveAccounts(accounts);
-  if (currentUser) currentUser = accounts[currentUser.username.toLowerCase()];
-  updateHeaderAndVisibility();
-  renderAdminView();
-  showToast('Granted +25 💎 to all accounts!');
+async function grantAllBonusGems() {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  for (const acc of adminCloudCache) {
+    const updatedData = { ...acc, gems: (acc.gems || 0) + 25 };
+    delete updatedData.user_id;
+    await sb
+      .from('user_progress')
+      .update({
+        data: updatedData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('user_id', acc.user_id);
+
+    if (supabaseUser && supabaseUser.id === acc.user_id) {
+      currentUser = updatedData;
+      saveCurrentUser();
+      updateHeaderAndVisibility();
+    }
+  }
+  await renderAdminView();
+  showToast('Granted +25 Gems to all cloud players!');
 }
 
 function grantAllBonusKeys() {

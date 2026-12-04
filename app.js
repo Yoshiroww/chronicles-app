@@ -1431,46 +1431,33 @@ async function handleChangeOwnPassword(e) {
   const next = document.getElementById('cp-new').value;
   const conf = document.getElementById('cp-confirm').value;
   const fb = document.getElementById('cp-feedback');
+  const fail = (msg) => { fb.style.color = '#fda4af'; fb.textContent = msg; };
 
+  if (next.length < 6) return fail('Password must be at least 6 characters.');
+  if (next !== conf) return fail('New passwords do not match.');
+
+  // Normal case: verify the current password with Supabase (the real source of truth).
   if (!isRecoverySession) {
-    if (cur !== currentUser.password) {
-      fb.style.color = '#fda4af';
-      fb.textContent = 'Current password is incorrect.';
-      return;
-    }
-    if (next === cur) {
-      fb.style.color = '#fda4af';
-      fb.textContent = 'New password must be different from current password.';
-      return;
-    }
-  }
-
-  if (next.length < 6) {
-    fb.style.color = '#fda4af';
-    fb.textContent = 'Password must be at least 6 characters for Supabase.';
-    return;
-  }
-  if (next !== conf) {
-    fb.style.color = '#fda4af';
-    fb.textContent = 'New passwords do not match.';
-    return;
+    if (!cur) return fail('Enter your current password.');
+    if (next === cur) return fail('New password must be different from current password.');
+    const email = (supabaseUser && supabaseUser.email) || currentUser.email;
+    if (!email) return fail('Could not find your account email. Please sign in again.');
+    const { error: verifyError } = await sb.auth.signInWithPassword({ email, password: cur });
+    if (verifyError) return fail('Current password is incorrect.');
   }
 
   const { error } = await sb.auth.updateUser({ password: next });
-  if (error) {
-    fb.style.color = '#fda4af';
-    fb.textContent = error.message;
-    return;
-  }
+  if (error) return fail(error.message);
 
   isRecoverySession = false;
-  currentUser.password = next;
-  saveCurrentUser();
+  delete currentUser.password; // never keep a password in the saved player data
+  saveCurrentUser();           // re-saves the player data without it
   fb.style.color = '#6ee7b7';
   fb.textContent = '✓ Password updated successfully!';
   e.target.reset();
   showToast('Password updated!');
 }
+
 // --- Daily Streak & Promo Codes ---
 function openStreakModal() {
   const streak = currentUser ? (currentUser.streak || 0) : 0;

@@ -56,6 +56,296 @@ const ACHIEVEMENTS_LIST = [
   { id: 'streak_player', icon: '🔥', title: 'Devoted Reader', desc: 'Claim a Daily Check-In streak.', check: (u) => (u.streak || 0) >= 1 }
 ];
 
+const ILID_CHAPTER_4 = {
+  id: 'ilid_ch4',
+  number: 4,
+  title: 'Chapter 4: Roots of the Oath',
+  summary: 'After resealing the 1978 relic, the six friends approach the Hollow Oak to unmake their sixth-grade oath—only to discover the crimson ribbons have been moved and each ribbon ties to a personal promise being altered by the woods.',
+  recap: 'Previously on It Lives in Darkness: After recovering the stolen 1978 antler-marrow relic from the Hollowbrook Sheriff’s Station evidence vault, escaping the Pale Whisperer in Cedar Alley, and laying all six blood-bound pocketknives across Evelyn Thorne’s iron strongbox, the immediate hunt eased—but the unfinished sixth-grade oath at the Hollow Oak still pulls on all six of you.',
+  scenes: [
+    // SCENE 0: Monday After School at the Hollow Oak
+    {
+      bg: 'linear-gradient(180deg, #161f29 0%, #07090e 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Late Monday afternoon, amber light filters through the tall pines along the north ridge above Miller’s Creek as the six of you hike toward the lightning-split Hollow Oak.' },
+        { when: 'flag:promised_unity', speaker: 'Maya', text: 'You promised Evelyn we’d stay together through this, {name}. Let’s make sure we mean it.' },
+        { when: 'flag:asked_for_ash', speaker: 'Hannah', text: 'Evelyn’s consecrated ash is sealed in this jar—and her notes say the ribbons have to burn where we tied them.' },
+        { speaker: 'Caleb', text: 'I’ve got two magnesium flares and my lock tools packed just in case, though honestly it feels weird walking up here without the fog breathing down our necks.' },
+        { speaker: 'Devon', text: 'Keep your eyes on the roots, Caleb. Easy does not last long in Hollowbrook.' },
+        { speaker: 'Lucas', text: 'I still say once we burn those red ribbons, we get out of here and let the adults figure out the rest.' },
+        { speaker: '{name}', text: 'First we actually see what’s left in the hollow trunk. If the oath’s still active, we finish it right.' },
+        { speaker: 'Narrator', text: 'When you reach the blackened, split trunk of the Hollow Oak, the wind dies down abruptly—and the inside of the hollow sits eerily empty.' }
+      ],
+      choiceId: 'ilid_4_0',
+      prompt: 'All six crimson ribbons are gone from the Hollow Oak’s inner trunk. How do you react first?',
+      timed: false,
+      options: [
+        { id: 'ilid_4_0a', flags: ['checked_hollow_ash'], rel: { Hannah: 1 }, text: 'Inspect the bark and ash inside the hollow trunk before jumping to conclusions', trait: 'Analytical', globalPct: 57, relDelta: 3, nextScene: 1 },
+        { id: 'ilid_4_0b', flags: ['called_out_missing_ribbons'], rel: { Caleb: 1 }, text: 'Demand right away who came up the ridge and touched the ribbons', trait: 'Bold', globalPct: 43, relDelta: 3, nextScene: 1 }
+      ]
+    },
+    // SCENE 1: The Altered Promises
+    {
+      bg: 'linear-gradient(180deg, #1b1724 0%, #07080d 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Kneeling beside the split root flare, Hannah spots a faint, thread-thin crimson fiber snagged on a thorny briar pointing west toward the ridge.' },
+        { speaker: 'Hannah', text: 'Look—this isn’t just one bundle. Each of the six ribbons had a knot tied in sixth grade for a specific promise we made that day.' },
+        { speaker: 'Maya', text: 'Wait... mine was tied to never leaving anyone behind when things got bad. Why would it be pulled toward the old quarry?' },
+        { speaker: 'Caleb', text: 'Mine was about always standing in front when a fight started. The knot’s pulled tight like someone tried to wrench it straight.' },
+        { speaker: 'Lucas', text: 'My ribbon’s frayed almost in half—like something’s been sawing at it for days.' },
+        { speaker: 'Devon', text: 'The woods aren’t just holding an old dare anymore, {name}. They’re twisting what each of those six promises meant.' },
+        { speaker: '{name}', text: 'If each ribbon belongs to one of our promises, then the ritual isn’t a simple switch we flip anymore. It’s tied to what each of us actually holds onto.' },
+        { speaker: 'Narrator', text: 'A low, hollow vibration hums through the oak’s roots—not loud, yet unmistakable beneath your boots.' }
+      ],
+      choiceId: 'ilid_4_1',
+      prompt: 'Each crimson ribbon represents one of the six childhood promises—and they’ve been scattered and altered:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_1a', flags: ['mapped_ribbon_trails'], rel: { Hannah: 1, Maya: 1 }, text: 'Trace the direction each ribbon was pulled so nobody charges off blindly', trait: 'Analytical', globalPct: 61, relDelta: 3, nextScene: 2 },
+        { id: 'ilid_4_1b', flags: ['split_to_find_ribbons'], rel: { Caleb: 1, Lucas: 1 }, text: 'Split into pairs along the closest trails to recover the moved ribbons before dusk', trait: 'Bold', globalPct: 39, relDelta: 3, nextScene: 3 }
+      ]
+    },
+    // SCENE 2: Tracing the Threads (Analytical Trail Branch)
+    {
+      bg: 'linear-gradient(180deg, #18212c 0%, #07090e 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Following faint crimson snags along the moss and pine needles, you map out where the six promises lead: two toward the old slate quarry, two along the creek wall, and two deeper toward the bog edge.' },
+        { speaker: 'Hannah', text: 'Whoever—or whatever—moved them didn’t scatter them randomly. Every path matches the fault line in what that person promised back in October 2020.' },
+        { speaker: 'Lucas', text: 'Oh, great. Now the trees are grading our sixth-grade character.' },
+        { speaker: 'Devon', text: 'He’s not entirely wrong, {name}. Look at how quiet the ridge gets the farther you step from the oak.' },
+        { speaker: '{name}', text: 'We stay in two tight pairs and meet back at the split rock before full dark. No lone wandering.' }
+      ],
+      choiceId: 'ilid_4_2',
+      prompt: 'Which pair do you take first as you follow the altered ribbon trails?',
+      timed: false,
+      options: [
+        { id: 'ilid_4_2a', rel: { Maya: 2 }, text: 'Walk with Maya toward the slate quarry where her ribbon of loyalty was pulled', trait: 'Diplomatic', globalPct: 54, relDelta: 3, nextScene: 4 },
+        { id: 'ilid_4_2b', rel: { Caleb: 2 }, text: 'Walk with Caleb along the creek wall where his ribbon of protection was wrenched', trait: 'Bold', globalPct: 46, relDelta: 3, nextScene: 5 }
+      ]
+    },
+    // SCENE 3: Splitting the Search (Bold Search Branch)
+    {
+      bg: 'linear-gradient(180deg, #1a1c28 0%, #07080d 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Before the sun dips below the western pines, you set out along the closest ridge trail while Caleb pushes hard for speed and Lucas grumbles two paces behind.' },
+        { speaker: 'Caleb', text: 'If we move fast, we can grab two or three ribbons before the light drops.' },
+        { speaker: 'Lucas', text: 'Yeah, or we walk straight into whatever pulled them out of the tree.' },
+        { speaker: 'Hannah', text: 'Keep your voices down—the woods sound hollow tonight.' },
+        { speaker: '{name}', text: 'Eyes open and stay within shouting distance. If a ribbon’s changed, we look closely before touching it.' }
+      ],
+      choiceId: 'ilid_4_2',
+      prompt: 'Which trail do you push down first as dusk begins to gather?',
+      timed: false,
+      options: [
+        { id: 'ilid_4_2a', rel: { Maya: 2 }, text: 'Head toward the slate quarry with Maya to check her altered ribbon', trait: 'Diplomatic', globalPct: 54, relDelta: 3, nextScene: 4 },
+        { id: 'ilid_4_2b', rel: { Caleb: 2 }, text: 'Push along the creek wall with Caleb to check his wrenched ribbon', trait: 'Bold', globalPct: 46, relDelta: 3, nextScene: 5 }
+      ]
+    },
+    // SCENE 4: Maya’s Ribbon at the Slate Quarry
+    {
+      bg: 'linear-gradient(180deg, #151c26 0%, #06080c 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'At the edge of the abandoned slate quarry, Maya’s crimson ribbon hangs tied around a rusted iron survey stake—pulled taut as if straining against a heavy weight.' },
+        { speaker: 'Maya', text: 'I swore in sixth grade I’d always hold the line for my people. Lately I feel like I’m holding onto Toby with one hand and barely keeping myself from slipping with the other.' },
+        { speaker: '{name}', text: 'You don’t have to carry every weight by yourself, Maya. We’re right here.' },
+        { speaker: 'Maya', text: 'I know. It’s just hard to let go of that armor when everyone we care about keeps getting pulled into this.' },
+        { speaker: 'Narrator', text: 'As you untie the ribbon from the iron stake, cold frost beads across the red cloth—leaving a faint mark on your fingertips.' }
+      ],
+      choiceId: 'ilid_4_3',
+      prompt: 'Maya hesitates with her hand on the frost-rimed ribbon tied to the stake:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_3a', flags: ['shared_maya_burden'], rel: { Maya: 2 }, text: 'Tell Maya she can lean on the group instead of carrying everything alone', trait: 'Diplomatic', globalPct: 62, relDelta: 4, nextScene: 6 },
+        { id: 'ilid_4_3b', flags: ['urged_maya_focus'], rel: { Maya: 1 }, text: 'Remind Maya to stay sharp and keep her guard up until the ritual is done', trait: 'Analytical', globalPct: 38, relDelta: 2, nextScene: 6 }
+      ]
+    },
+    // SCENE 5: Caleb’s Ribbon Along the Creek Wall
+    {
+      bg: 'linear-gradient(180deg, #151b24 0%, #06080c 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Along the mossy shale wall above Miller’s Creek, Caleb’s crimson ribbon is knotted tightly around a snapped sapling—its fibers stretched thin from sudden force.' },
+        { speaker: 'Caleb', text: 'My promise was simple: if something comes for us, I step in front. Problem is, stepping in front doesn’t stop the fog or keep people from getting hurt.' },
+        { speaker: '{name}', text: 'Your gut has saved us more than once, Caleb. Just don’t charge in blind when there’s another way.' },
+        { speaker: 'Caleb', text: 'Yeah... easy to say when you’re not the one watching someone take a hit.' },
+        { speaker: 'Narrator', text: 'You slip the knot loose from the sapling, feeling a sharp static sting across your palm as the ribbon comes free.' }
+      ],
+      choiceId: 'ilid_4_4',
+      prompt: 'Caleb stares down at the stretched ribbon and the dark water below the shale ledge:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_4a', flags: ['checked_caleb_recklessness'], rel: { Caleb: 2 }, text: 'Push Caleb to think before throwing himself into danger first', trait: 'Analytical', globalPct: 55, relDelta: 3, nextScene: 6 },
+        { id: 'ilid_4_4b', flags: ['backed_caleb_instinct'], rel: { Caleb: 1 }, text: 'Back Caleb’s instinct to protect the group while keeping his flare ready', trait: 'Bold', globalPct: 45, relDelta: 3, nextScene: 6 }
+      ]
+    },
+    // SCENE 6: Regrouping With Uneasy Clues
+    {
+      bg: 'linear-gradient(180deg, #171b27 0%, #07080e 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'By the time you regroup near the split rock, Hannah and Devon have gathered two more altered ribbons—one knotted with dark bramble, the other scorched at the tip—while Lucas still holds his frayed strip.' },
+        { when: 'flag:checked_hollow_ash', speaker: 'Hannah', text: 'What you noticed in the hollow trunk matches what we found: old ash mixed with fresh sap, like the tree is feeding on the changes.' },
+        { speaker: 'Lucas', text: 'Four ribbons back, two still missing, and the light’s already turning gray. Remind me why we didn’t bring backup?' },
+        { speaker: 'Devon', text: 'Because nobody in town would believe a word of it, Lucas. Keep moving.' },
+        { speaker: '{name}', text: 'We’re not leaving the last two ribbons behind. Let’s find them before night settles.' }
+      ],
+      choiceId: 'ilid_4_5',
+      prompt: 'With four ribbons recovered and dusk closing in, how do you push for the final two?',
+      timed: false,
+      options: [
+        { id: 'ilid_4_5a', flags: ['read_woods_signs'], rel: { Hannah: 2 }, text: 'Follow Hannah’s careful reading of broken twigs and bark marks toward the final two ribbons', trait: 'Analytical', globalPct: 59, relDelta: 3, nextScene: 7 },
+        { id: 'ilid_4_5b', flags: ['pressed_pace_dusk'], rel: { Devon: 1 }, text: 'Keep a steady, disciplined pace with Devon at the rear so nobody falls behind', trait: 'Diplomatic', globalPct: 41, relDelta: 3, nextScene: 7 }
+      ]
+    },
+    // SCENE 7: The Final Two Ribbons
+    {
+      bg: 'linear-gradient(180deg, #141923 0%, #06070c 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Deep in a hollow of silver birches near the bog edge, the last two crimson ribbons hang twisted together around a split branch—one bound tight, the other loosely unraveled.' },
+        { speaker: 'Hannah', text: 'One’s mine—promising I’d always find the truth behind what happened here. And the unbound one... that’s the sixth promise from the circle.' },
+        { speaker: 'Lucas', text: 'Yeah. The one where I swore I wouldn’t bail when things got real. Funny how that knot came loose on its own.' },
+        { speaker: '{name}', text: 'You’re still here, Lucas. That counts for something.' },
+        { speaker: 'Narrator', text: 'All six ribbons are gathered again—cold, stiff, and humming faintly as twilight settles over the ridge.' }
+      ],
+      choiceId: 'ilid_4_6',
+      prompt: 'All six ribbons are in hand as nightfall approaches the Hollow Oak:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_6a', flags: ['eased_lucas_guard'], rel: { Lucas: 2 }, text: 'Give Lucas space to speak honestly without mocking his doubts', trait: 'Diplomatic', globalPct: 52, relDelta: 4, nextScene: 8 },
+        { id: 'ilid_4_6b', flags: ['kept_strict_order'], rel: { Hannah: 1 }, text: 'Keep everyone focused on preparing the circle at the Hollow Oak', trait: 'Analytical', globalPct: 48, relDelta: 2, nextScene: 8 }
+      ]
+    },
+    // SCENE 8: Preparing the Altered Circle
+    {
+      bg: 'linear-gradient(180deg, #191624 0%, #06070c 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Back at the Hollow Oak, lantern light catches the six crimson ribbons laid out around the base of the trunk beside Evelyn’s jar of consecrated ash.' },
+        { speaker: 'Hannah', text: 'Evelyn’s instructions assumed the ribbons hadn’t been tampered with. If each one carries a shifted promise, burning them all the exact same way might backfire.' },
+        { speaker: 'Caleb', text: 'So how do we light them—one by one, or all together?' },
+        { speaker: 'Devon', text: 'Whatever we do, we decide before the fog rolls in.' },
+        { speaker: '{name}', text: 'Listen to the bark. We aren’t unmaking a simple dare—we’re answering what each promise turned into.' }
+      ],
+      choiceId: 'ilid_4_7',
+      prompt: 'How do you prepare to burn the six altered ribbons in the consecrated ash?',
+      timed: false,
+      options: [
+        { id: 'ilid_4_7a', flags: ['spoke_personal_oaths'], rel: { Maya: 1, Lucas: 1 }, text: 'Have each person name what their promise means now before lighting the ash', trait: 'Diplomatic', globalPct: 60, relDelta: 4, nextScene: 9 },
+        { id: 'ilid_4_7b', flags: ['measured_ash_ritual'], rel: { Hannah: 2 }, text: 'Measure the ash carefully and feed the ribbons in a controlled ring first', trait: 'Analytical', globalPct: 40, relDelta: 3, nextScene: 9 }
+      ]
+    },
+    // SCENE 9: The Ritual Shifts
+    {
+      bg: 'linear-gradient(180deg, #21121d 0%, #06070c 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'As the consecrated ash catches fire inside the iron bowl, the flames flare pale silver instead of warm gold—and the six ribbons twist upward like living roots.' },
+        { speaker: 'Maya', text: 'Why is the fire cold?!' },
+        { speaker: 'Narrator', text: 'A dry, rattling breath rustles through the dead leaves inside the oak’s hollow, echoing six voices overlapping in a single rasping chorus.' },
+        { speaker: 'Lucas', text: 'That’s not Evelyn’s ritual! Something’s hijacking the smoke!' },
+        { speaker: 'Devon', text: 'Hold the bowl steady, {name}! Don’t let the ash scatter!' },
+        { speaker: '{name}', text: 'Stay in the ring! Nobody steps back unless I call it!' }
+      ],
+      choiceId: 'ilid_4_8',
+      prompt: 'The ritual fire turns pale silver and pulls at the circle—how do you hold it?',
+      timed: true,
+      options: [
+        { id: 'ilid_4_8a', flags: ['anchored_circle_calmly'], rel: { Devon: 2, Maya: 1 }, text: 'Anchor the center of the circle and keep everyone steady through the pull', trait: 'Diplomatic', globalPct: 57, relDelta: 4, nextScene: 10 },
+        { id: 'ilid_4_8b', flags: ['used_flare_against_rift'], rel: { Caleb: 2 }, text: 'Strike a flare near the edge of the silver flame to push back the creeping chill', trait: 'Bold', globalPct: 43, relDelta: 3, nextScene: 10 }
+      ]
+    },
+    // SCENE 10: The Cost of the Unmaking
+    {
+      bg: 'linear-gradient(180deg, #241018 0%, #05060a 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'With a sharp, wooden crack, a root beneath the oak snaps upward—clipping Devon’s shoulder as he shoves Hannah clear of a whipping branch.' },
+        { when: 'flag:used_flare_against_rift', speaker: 'Caleb', text: 'The flare bought us seconds—move while the silver smoke’s breaking!' },
+        { speaker: 'Devon', text: 'Ugh—damn it... left shoulder took a hard knock. I’m fine, keep going!' },
+        { speaker: 'Hannah', text: 'The ribbons are turning to black ash—the old oath’s cracking, {name}, but it’s leaving a scar in the ground!' },
+        { speaker: '{name}', text: 'Finish the last of the ash! Don’t stop until the flame dies down!' }
+      ],
+      choiceId: 'ilid_4_9',
+      prompt: 'Devon takes a hard hit to his shoulder as the ritual strains against the roots:',
+      timed: true,
+      options: [
+        { id: 'ilid_4_9a', flags: ['devon_shoulder_strain'], rel: { Devon: 2 }, text: 'Let Devon pull back slightly while you steady his arm and finish the seal', trait: 'Diplomatic', globalPct: 53, relDelta: 3, nextScene: 11 },
+        { id: 'ilid_4_9b', flags: ['pushed_through_ritual'], rel: { Hannah: 1, Caleb: 1 }, text: 'Push straight through to complete the ash burn before the rift widens', trait: 'Bold', globalPct: 47, relDelta: 3, nextScene: 11 }
+      ]
+    },
+    // SCENE 11: When the Smoke Clears
+    {
+      bg: 'linear-gradient(180deg, #161b26 0%, #07080e 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Slowly, the silver fire sinks into cold gray ash. The snapping roots settle back into the earth, leaving a faint, scorched ring around the Hollow Oak.' },
+        { speaker: 'Lucas', text: 'Did it work? Is the oath broken?' },
+        { speaker: 'Hannah', text: 'Half-broken. The six ribbons burned, but the mark under the roots didn’t close—it shifted.' },
+        { speaker: 'Maya', text: 'Like the woods didn’t reject the ritual... they rewrote the terms.' },
+        { speaker: '{name}', text: 'Then we didn’t end it. We just changed the ground rules.' }
+      ],
+      choiceId: 'ilid_4_10',
+      prompt: 'The ribbons are ash, yet the mark beneath the Hollow Oak remains active:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_10a', flags: ['noted_rewritten_terms'], rel: { Hannah: 1 }, text: 'Examine the scorched ring carefully to see how the pattern changed', trait: 'Analytical', globalPct: 58, relDelta: 3, nextScene: 12 },
+        { id: 'ilid_4_10b', flags: ['checked_everyone_after_ritual'], rel: { Maya: 1, Devon: 1 }, text: 'Check on everyone’s breathing and injuries before moving a step', trait: 'Diplomatic', globalPct: 42, relDelta: 3, nextScene: 12 }
+      ]
+    },
+    // SCENE 12: Toby’s Call From Town
+    {
+      bg: 'linear-gradient(180deg, #141c28 0%, #07090e 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'As you head back toward the ridge trail, your phone buzzes with an incoming call from Maya’s house—it’s Toby, his voice sharp and wide awake rather than panicked.' },
+        { speaker: 'Toby', text: '{name}, listen—I’ve been going through the town folders on the desk while you were out. Arthur Vance wasn’t just at the Sheriff’s Station for nothing.' },
+        { speaker: 'Maya', text: 'Toby? Why are you awake reading county files?' },
+        { speaker: 'Toby', text: 'Because my ankle hurts too much to sleep, and I noticed something weird on the old parcel map—the 1978 timber boundary lines up with Vance’s annex files.' },
+        { speaker: '{name}', text: 'Hold onto that, Toby. Don’t go anywhere by yourself—we’re heading back down now.' }
+      ],
+      choiceId: 'ilid_4_11',
+      prompt: 'Toby spotted a link between Arthur Vance’s annex files and the 1978 timber boundary:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_11a', flags: ['toby_trusted_lead'], rel: { Toby: 2 }, text: 'Thank Toby and tell him to keep notes ready for when you get back', trait: 'Diplomatic', globalPct: 66, relDelta: 4, nextScene: 13 },
+        { id: 'ilid_4_11b', flags: ['toby_cautious_check'], rel: { Toby: 1, Devon: 1 }, text: 'Tell Toby to lock the doors and wait until the whole group arrives', trait: 'Analytical', globalPct: 34, relDelta: 2, nextScene: 13 }
+      ]
+    },
+    // SCENE 13: Descending Into the Mist
+    {
+      bg: 'linear-gradient(180deg, #121722 0%, #06070c 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Night settles fully over the timberline as you hike down toward the trucks, lanterns swaying through patches of low mist.' },
+        { speaker: 'Caleb', text: 'We walked up here thinking burning the ribbons would put a lid on everything. Instead we’re walking down with more questions.' },
+        { speaker: 'Lucas', text: 'Yeah. Turns out the woods don’t care much about our sixth-grade rules.' },
+        { speaker: '{name}', text: 'Then we stop guessing and start checking the paper trail.' }
+      ],
+      choiceId: 'ilid_4_12',
+      prompt: 'Heading back toward the trucks in the dark, how do you set the tone for the group?',
+      timed: false,
+      options: [
+        { id: 'ilid_4_12a', rel: { Caleb: 1, Lucas: 1 }, text: 'Own the fact that the ritual didn’t finish the job and keep everyone together', trait: 'Diplomatic', globalPct: 55, relDelta: 3, nextScene: 14 },
+        { id: 'ilid_4_12b', rel: { Hannah: 1 }, text: 'Focus on what the altered ribbons revealed about each person’s promise', trait: 'Analytical', globalPct: 45, relDelta: 3, nextScene: 14 }
+      ]
+    },
+    // SCENE 14: Chapter 4 Finale — Roots of the Oath
+    {
+      bg: 'linear-gradient(180deg, #171e2e 0%, #080a10 100%)',
+      lines: [
+        { speaker: 'Narrator', text: 'Back at the edge of the ridge, the lights of Hollowbrook glow faintly through the trees—closer than they looked at dusk, yet harder to read than before.' },
+        { when: 'rel:Maya>=16', speaker: 'Maya', text: 'Whatever’s in those annex files, {name}, we’re facing it together.' },
+        { when: 'rel:Caleb>=20', speaker: 'Caleb', text: 'Next time we swing, we’ll know what we’re swinging at.' },
+        { when: 'rel:Devon>=11', speaker: 'Devon', text: 'Shoulder’s stiff, {name}, not broken. I’ve got the wheel.' },
+        { when: 'rel:Hannah>=13', speaker: 'Hannah', text: 'The ribbons showed how the pact twists around us. Now we find out who pulled the strings in 1978.' },
+        { when: 'rel:Lucas>=9', speaker: 'Lucas', text: 'Fine. Let’s go see what Arthur Vance is hiding.' },
+        { when: 'rel:Toby>=7', speaker: 'Toby', text: 'I’ve got the map spread out on the table, {name}. Hurry back.' },
+        { speaker: '{name}', text: 'We recovered the relic, but the woods changed the terms. Tomorrow we dig into Arthur Vance’s ledger.' },
+        { speaker: 'Narrator', text: 'The six ribbons have turned to ash, yet the promises tied to them now pull deeper into Hollowbrook’s past—setting the stage for Chapter 5.' }
+      ],
+      choiceId: 'ilid_4_13',
+      prompt: 'The ritual at the Hollow Oak altered the stakes and pointed toward Arthur Vance’s records:',
+      timed: false,
+      options: [
+        { id: 'ilid_4_13a', rel: { Hannah: 1, Toby: 1 }, text: 'Head back to town to examine Toby’s map notes and track Arthur Vance’s records', trait: 'Analytical', globalPct: 60, relDelta: 4, endingTitle: 'Roots of the Oath', endingType: 'Chapter 4 Complete', endingDesc: 'You discovered that the six moved ribbons mirrored personal promises, survived the altered ash ritual, and set out to trace Arthur Vance’s records.' },
+        { id: 'ilid_4_13b', rel: { Maya: 1, Caleb: 1 }, text: 'Return to the group in town with your guard up and every promise accounted for', trait: 'Diplomatic', globalPct: 40, relDelta: 4, endingTitle: 'Tangled Threads', endingType: 'Chapter 4 Complete', endingDesc: 'You recovered all six altered ribbons, steadied the group through the shifting ritual, and carried your hard-won unity into the next stage.' }
+      ]
+    }
+  ]
+};
+
 const DEFAULT_STORIES = [
   {
     id: 'it_lives_in_darkness',
@@ -63,7 +353,7 @@ const DEFAULT_STORIES = [
     genre: 'Horror',
     longFormPacing: true, // Expands scenes with deep atmospheric beats (~350-450 taps per chapter)
     coverGradient: 'linear-gradient(135deg, #090d16 0%, #3f0d12 52%, #991b1b 100%)',
-    description: 'Deep in the pine barrens of Hollowbrook, an ancient entity awakens to collect an unpaid childhood debt. Survive sixteen connected chapters of small-town terror.',
+    description: 'Deep in the pine barrens of Hollowbrook, an ancient entity awakens to collect an unpaid childhood debt. Survive nine connected chapters of small-town terror.',
     cast: {
       Caleb: { name: 'Caleb', skin: '#eab896', hairColor: '#18181f', outfitPrimary: '#1c1917', outfitAccent: '#dc2626' },
       Maya: { name: 'Maya', skin: '#c98e63', hairColor: '#3b1d14', outfitPrimary: '#31102f', outfitAccent: '#f43f5e' },
@@ -76,73 +366,29 @@ const DEFAULT_STORIES = [
     chapters: [
       window.ILID_CHAPTER_1,
       window.ILID_CHAPTER_2,
-      
+      window.ILID_CHAPTER_3,
+      ILID_CHAPTER_4,
       {
-        id: 'ilid_ch3',
-        number: 3,
-        title: 'Chapter 3: Lanterns in the Fog',
-        summary: 'The decision is made to search the sunken mill for Toby... but your old childhood haunt has become a hunting ground.',
-        recap: 'Previously on It Lives in Darkness: At Miller’s Diner, Maya, Lucas, Devon, and Hannah witnessed the Pale Whisperer outside the glass—confirming your worst fears and uniting the group to search for Toby.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #0d1614 0%, #07090c 100%)',
-            lines: [
-              { speaker: 'Narrator', text: 'The abandoned Blackwater Sawmill stands half-sunken in the marsh two miles north of town—the exact place you used to hide out as kids.' },
-              { speaker: 'Devon', text: 'Floorboards are rotted through on the east catwalk, {name}. Watch every step.' },
-              { speaker: 'Toby', text: '{name}...? Caleb...? Down here—under the mill wheel! Please hurry, it’s freezing!' }
-            ],
-            choiceId: 'ilid_3_1',
-            prompt: 'You hear Toby trapped beneath the rusted iron floor grate:',
-            timed: false,
-            options: [
-              { id: 'ilid_3_1a', text: 'Use a steel pry-bar with Devon to wrench the grate open', globalPct: 54, relDelta: 3, endingTitle: 'Pulled from the Abyss', endingType: 'Chapter 3 Complete', endingDesc: 'You dragged Toby out of the flooded cellar just seconds before shadow-claws tore through the mill roof.' },
-              { id: 'ilid_3_1b', text: 'Set a timed lantern decoy upstairs before lifting the grate', trait: 'Analytical', globalPct: 46, relDelta: 3, endingTitle: 'Ghost of the Sawmill', endingType: 'Chapter 3 Complete', endingDesc: 'Your decoy drew the stalker to the upper rafters while you extracted Toby safely into the night.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch4',
-        number: 4,
-        title: 'Chapter 4: Quiet Before the Howl',
-        summary: 'With Toby safe at home, an eerie calm settles over Hollowbrook... until strange marks appear on bedroom windows.',
-        recap: 'Previously on It Lives in Darkness: You rescued Toby from the flooded cellar of the Blackwater Sawmill, barely escaping the entity’s ambush in the rafters.',
+        id: 'ilid_ch5',
+        number: 5,
+        title: 'Chapter 5: The Assessor’s Ledger',
+        summary: 'Toby’s parcel map links Arthur Vance’s municipal annex records to the 1978 timber boundary as you dig into why the relic was kept and what Evelyn Thorne held back.',
+        recap: 'Previously on It Lives in Darkness: At the Hollow Oak, you found the six crimson ribbons altered around personal promises, survived the silver ash ritual, and heard from Toby about Arthur Vance’s 1978 annex records.',
         scenes: [
           {
             bg: 'linear-gradient(180deg, #161826 0%, #090b10 100%)',
             lines: [
-              { speaker: 'Maya', text: 'He’s asleep under three blankets, {name}, but his hands are ice-cold and he keeps muttering about "the crimson man."' },
-              { speaker: 'Hannah', text: 'I found the same three-claw scratch mark on my bedroom sill this morning. It’s marking our houses.' }
-            ],
-            choiceId: 'ilid_4_1',
-            prompt: 'How do you spend the afternoon before sundown?',
-            timed: false,
-            options: [
-              { id: 'ilid_4_1a', text: 'Dig through Hollowbrook’s 1890s courthouse disappearance files', globalPct: 51, relDelta: 2, endingTitle: 'The Vespera Ledger', endingType: 'Chapter 4 Complete', endingDesc: 'Old town records reveal a chilling pattern: every fifty years, the woods claim six lives unless bound.' },
-              { id: 'ilid_4_1b', text: 'Help Maya and Caleb fortify Toby’s house with iron salt', globalPct: 49, relDelta: 3, endingTitle: 'Threshold of Salt', endingType: 'Chapter 4 Complete', endingDesc: 'You secured the house, though every stray dog in town began howling toward the high school stadium at dusk.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch5',
-        number: 5,
-        title: 'Chapter 5: Red Stadium Lights',
-        summary: 'On the night of the season opener, Hollowbrook High is thrown into chaos when frenzied woodland beasts storm the field.',
-        recap: 'Previously on It Lives in Darkness: Strange claw marks appeared on your friends’ windows, and at dusk unnatural howls echoed toward the Hollowbrook High stadium.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #290e14 0%, #090b10 100%)',
-            lines: [
-              { speaker: 'Narrator', text: 'Halftime at Hollowbrook High. Suddenly, the stadium floodlights flicker crimson—and packs of rabid wolves and crows burst through the perimeter fence!' },
-              { speaker: 'Caleb', text: 'They’re not acting like animals, {name}! Something at the edge of the field is driving them!' }
+              { speaker: 'Narrator', text: 'Morning rain taps against the municipal archive windows as Toby spreads out the 1978 timber survey sheets beside Arthur Vance’s annex notes.' },
+              { when: 'flag:devon_shoulder_strain', speaker: 'Devon', text: 'Left shoulder’s wrapped and aching, {name}, but I can still drive wherever the paper trail leads.' },
+              { when: 'flag:toby_trusted_lead', speaker: 'Toby', text: 'I highlighted every parcel border that changed right after the 1978 fire—Vance signed off on keeping the relic sealed rather than destroyed.' },
+              { speaker: 'Hannah', text: 'Evelyn helped us with the ash and knives, {name}, yet she never mentioned Vance’s annex or why the boundary was redrawn.' }
             ],
             choiceId: 'ilid_5_1',
-            prompt: 'Students are trapped on the bleachers as the pack closes in!',
-            timed: true,
+            prompt: 'The 1978 timber records point to Arthur Vance’s annex and raise hard questions about Evelyn Thorne:',
+            timed: false,
             options: [
-              { id: 'ilid_5_1a', text: 'Pull the gymnasium fire alarm and guide the crowd inside', globalPct: 62, relDelta: 3, endingTitle: 'Shelter in the Storm', endingType: 'Chapter 5 Complete', endingDesc: 'You saved dozens of classmates, though Toby collapsed with a sudden black fever as paramedics arrived.' },
-              { id: 'ilid_5_1b', text: '💎 Fire a distress flare into the tree line to blind the pack (12 Gems)', gemCost: 12, globalPct: 38, relDelta: 4, endingTitle: 'Blinding Crimson', endingType: 'Chapter 5 Complete', endingDesc: 'The flare exposed the Pale Whisperer standing behind the scoreboard before it vanished into smoke.' }
+              { id: 'ilid_5_1a', flags: ['traced_vance_records'], rel: { Hannah: 2, Toby: 1 }, text: 'Cross-check Vance’s 1978 timber ledger against the town’s oldest deed books', trait: 'Analytical', globalPct: 56, relDelta: 3, endingTitle: 'The 1978 Boundary', endingType: 'Chapter 5 Complete', endingDesc: 'You uncovered how Vance’s annex kept the relic contained—and why Evelyn Thorne’s story only told half of 1978.' },
+              { id: 'ilid_5_1b', flags: ['confronted_evelyn_omission'], rel: { Maya: 2, Caleb: 1 }, text: 'Head back toward Briar Bog to press Evelyn Thorne on what she left out', trait: 'Diplomatic', globalPct: 44, relDelta: 3, endingTitle: 'Half-Told Truths', endingType: 'Chapter 5 Complete', endingDesc: 'You learned the ledger’s paper trail was deliberate, forcing a closer look at Evelyn’s hidden motives before nightfall.' }
             ]
           }
         ]
@@ -150,22 +396,23 @@ const DEFAULT_STORIES = [
       {
         id: 'ilid_ch6',
         number: 6,
-        title: 'Chapter 6: Cold Ward',
-        summary: 'Visiting Toby in St. Jude’s Hospital leads to a chilling discovery inside his medical chart—and an offer from the dark.',
-        recap: 'Previously on It Lives in Darkness: After frenzied animals attacked the Hollowbrook High game, Toby collapsed with a mysterious fever and was rushed to St. Jude’s Hospital.',
+        title: 'Chapter 6: Shadows on the Ridge',
+        summary: 'Thick ridge fog and shifting weather isolate the group across the creek and timber trails while the Pale Whisperer tests every bond of trust.',
+        recap: 'Previously on It Lives in Darkness: Uncovering Arthur Vance’s 1978 boundary records revealed that the relic was preserved on purpose—leaving unanswered questions around Evelyn Thorne as evening fog closed in.',
         scenes: [
           {
-            bg: 'linear-gradient(180deg, #0e1d24 0%, #080b10 100%)',
+            bg: 'linear-gradient(180deg, #121a22 0%, #07090e 100%)',
             lines: [
-              { speaker: 'Maya', text: 'The doctors say his core temperature is 90 degrees, {name}, yet he isn’t shivering. Look what I found under his pillow.' },
-              { speaker: 'Narrator', text: 'A black parchment envelope sealed in crimson wax bears your name—offering to spare Toby if you surrender yourself at midnight.' }
+              { speaker: 'Narrator', text: 'By nightfall, heavy ridge fog swallows the trail markers around Miller’s Creek, cutting radio chatter to static and stretching every shadow.' },
+              { speaker: 'Caleb', text: 'We can’t see ten feet past the lantern beam, {name}. Keep Toby where you can hear him and watch the tree line.' },
+              { speaker: 'Lucas', text: 'Great. Now we’re playing hide-and-seek with a thing that mimics voices in the fog.' }
             ],
             choiceId: 'ilid_6_1',
-            prompt: 'The Pale Whisperer has offered a dark bargain:',
-            timed: false,
+            prompt: 'Fog splits visibility across the ridge and creek trail while voices call from the dark:',
+            timed: true,
             options: [
-              { id: 'ilid_6_1a', text: 'Refuse the bargain and tear the parchment apart', trait: 'Bold', globalPct: 58, relDelta: 3, endingTitle: 'No Deals with Monsters', endingType: 'Chapter 6 Complete', endingDesc: 'The moment the parchment tore, every fluorescent bulb down the hospital corridor exploded.' },
-              { id: 'ilid_6_1b', text: 'Keep the wax seal to trace its archaic symbol', trait: 'Analytical', globalPct: 42, relDelta: 3, endingTitle: 'The Crimson Crest', endingType: 'Chapter 6 Complete', endingDesc: 'You rejected the surrender—and realized the crest matches an old hermit’s cabin in Briar Bog.' }
+              { id: 'ilid_6_1a', flags: ['steady_ridge_command'], rel: { Caleb: 2, Toby: 1 }, text: 'Keep the group tight in formation and give Toby a clear, active role beside you', trait: 'Diplomatic', globalPct: 60, relDelta: 3, endingTitle: 'Through the Whiteout', endingType: 'Chapter 6 Complete', endingDesc: 'You kept the group from splintering in the fog and gave Toby a real hand in navigating out.' },
+              { id: 'ilid_6_1b', flags: ['tested_fog_echoes'], rel: { Hannah: 2 }, text: '💎 Use a high-beam flare to cut the ridge fog and expose the mimic (12 Gems)', gemCost: 12, globalPct: 40, relDelta: 4, endingTitle: 'Hollow Echoes', endingType: 'Chapter 6 Complete', endingDesc: 'The flare pierced the ridge mist, driving back the mimic while leaving raw tension over who gets left behind.' }
             ]
           }
         ]
@@ -173,22 +420,23 @@ const DEFAULT_STORIES = [
       {
         id: 'ilid_ch7',
         number: 7,
-        title: 'Chapter 7: Last Call at Blackwood Manor',
-        summary: 'Hoping to feel normal for one night, your group attends Chloe’s lakeside party—until the fog rolls across the dock.',
-        recap: 'Previously on It Lives in Darkness: You rejected the entity’s hospital bargain to trade your life for Toby’s—knowing its retaliation was only a matter of time.',
+        title: 'Chapter 7: The Broken Ward',
+        summary: 'A crack in the town ward turns Hollowbrook’s autumn festival night into a desperate race to protect the consecrated ash, blood-bound knives, and fractured alliances.',
+        recap: 'Previously on It Lives in Darkness: Surviving the ridge fog forced hard calls on leadership, Toby’s role, and trust as the Pale Whisperer probed for cracks in the group.',
         scenes: [
           {
-            bg: 'linear-gradient(180deg, #1c1229 0%, #08090f 100%)',
+            bg: 'linear-gradient(180deg, #290e14 0%, #090b10 100%)',
             lines: [
-              { speaker: 'Lucas', text: 'Relax for five minutes, {name}. We’re surrounded by eighty people—nothing’s coming near Blackwood Manor.' },
-              { speaker: 'Narrator', text: 'Twenty minutes later, the power dies—and a blood-curdling scream echoes from the wooden boathouse pier.' }
+              { speaker: 'Narrator', text: 'String lights flicker and die along Main Street during Hollowbrook’s autumn festival as a cold tremor splits the ward stone and sends panicked crowds running.' },
+              { speaker: 'Maya', text: 'The ward line just gave way near the square, {name}! If the ash and the six knives aren’t secured together, we’re wide open!' },
+              { speaker: 'Devon', text: 'Half the street’s panicking and the dark is using the noise to slip in closer!' }
             ],
             choiceId: 'ilid_7_1',
-            prompt: 'Lucas is missing by the lake pier!',
+            prompt: 'The town ward fractures during the autumn festival—what do you protect first?',
             timed: true,
             options: [
-              { id: 'ilid_7_1a', text: 'Sprint down the fog-choked dock to reach Lucas', globalPct: 60, relDelta: 3, endingTitle: 'Blood on the Pier', endingType: 'Chapter 7 Complete', endingDesc: 'You found Lucas’s jacket floating in the black water—and whispers spread through town blaming your group.' },
-              { id: 'ilid_7_1b', text: 'Barricade the manor French doors to keep partygoers alive', globalPct: 40, relDelta: 2, endingTitle: 'Trapped Behind Glass', endingType: 'Chapter 7 Complete', endingDesc: 'You prevented a massacre inside the house, but Lucas vanished beneath the lake fog.' }
+              { id: 'ilid_7_1a', flags: ['guarded_ash_and_knives'], rel: { Hannah: 2, Maya: 1 }, text: 'Rally the group to secure the consecrated ash and blood-bound knives before the breach widens', trait: 'Analytical', globalPct: 58, relDelta: 3, endingTitle: 'Ash and Iron', endingType: 'Chapter 7 Complete', endingDesc: 'You kept the ash and blood-bound blades out of reach as the ward failed—though old tensions flared under pressure.' },
+              { id: 'ilid_7_1b', flags: ['sheltered_festival_crowd'], rel: { Caleb: 2, Devon: 1 }, text: 'Clear civilians off Main Street first while holding the line against the creeping dark', trait: 'Bold', globalPct: 42, relDelta: 3, endingTitle: 'Embers on Main Street', endingType: 'Chapter 7 Complete', endingDesc: 'You got townsfolk clear of the festival crush, paying for the delay as the breach pressed closer to the woods.' }
             ]
           }
         ]
@@ -196,22 +444,23 @@ const DEFAULT_STORIES = [
       {
         id: 'ilid_ch8',
         number: 8,
-        title: 'Chapter 8: Fractured Trust',
-        summary: 'In the wake of Lucas’s death, suspicion spreads through Hollowbrook—and your friends’ loyalty is tested to the limit.',
-        recap: 'Previously on It Lives in Darkness: Tragedy struck at Blackwood Manor when Lucas was taken at the lake pier, leaving the town suspicious and your friends shaken.',
+        title: 'Chapter 8: Into the Hollow',
+        summary: 'Deep inside the timberline, buried resentments and past trust choices surface as Toby steps up on his own terms and a costly choice defines the path ahead.',
+        recap: 'Previously on It Lives in Darkness: When the town ward broke during the autumn festival, you fought to hold the line while strain built across the group.',
         scenes: [
           {
-            bg: 'linear-gradient(180deg, #1c1518 0%, #090b10 100%)',
+            bg: 'linear-gradient(180deg, #1b1224 0%, #07080d 100%)',
             lines: [
-              { speaker: 'Hannah', text: 'The sheriff questioned me for two hours, {name}. Everyone in town thinks we’re hiding something!' },
-              { speaker: 'Caleb', text: 'We ARE hiding something, Hannah. Either we stick together right now, or it picks us off one by one.' }
+              { speaker: 'Narrator', text: 'Below the gnarled roots of the Hollow Oak, the earth opens into a sunken hollow where every old doubt and unspoken grudge hangs in the cold air.' },
+              { speaker: 'Lucas', text: 'Look around, {name}. Every shortcut, every time someone got pushed aside or kept in the dark—it’s all sitting right here with us.' },
+              { speaker: 'Toby', text: 'I’m not the little kid you have to hide in a closet anymore, {name}. I brought the survey markings—let me do my part.' }
             ],
             choiceId: 'ilid_8_1',
-            prompt: 'How do you keep the group from falling apart?',
+            prompt: 'Inside the sunken hollow, old resentments surface and Toby stands ready—how do you commit?',
             timed: false,
             options: [
-              { id: 'ilid_8_1a', text: 'Stand up for Hannah and remind everyone how far you’ve come', trait: 'Diplomatic', globalPct: 65, relDelta: 4, endingTitle: 'Unbroken Circle', endingType: 'Chapter 8 Complete', endingDesc: 'Grief turned into iron resolve. None of you will let Lucas’s death be in vain.' },
-              { id: 'ilid_8_1b', text: 'Lay out a survival plan so no one is ever caught alone again', globalPct: 35, relDelta: 3, endingTitle: 'Ironclad Pact', endingType: 'Chapter 8 Complete', endingDesc: 'With paired watch shifts and emergency radios, your group refused to break.' }
+              { id: 'ilid_8_1a', flags: ['reckoned_with_resentments'], rel: { Maya: 2, Lucas: 2, Toby: 2 }, text: 'Face the group’s resentments openly and let Toby take his stand alongside you', trait: 'Diplomatic', globalPct: 61, relDelta: 4, endingTitle: 'Root and Reckoning', endingType: 'Chapter 8 Complete', endingDesc: 'You confronted what had been festering beneath the surface and stood beside Toby as the final threshold opened.' },
+              { id: 'ilid_8_1b', flags: ['bore_the_hollow_cost'], rel: { Caleb: 2, Hannah: 2 }, text: 'Shoulder the heaviest burden yourself so the others can press forward', trait: 'Bold', globalPct: 39, relDelta: 4, endingTitle: 'Price of the Descent', endingType: 'Chapter 8 Complete', endingDesc: 'You took the hardest weight onto your own shoulders, carrying the group to the brink of the final oath.' }
             ]
           }
         ]
@@ -219,182 +468,24 @@ const DEFAULT_STORIES = [
       {
         id: 'ilid_ch9',
         number: 9,
-        title: 'Chapter 9: The Crimson Ultimatum',
-        summary: 'You rejected the entity’s bargain—and now its vengeance strikes directly at your homes.',
-        recap: 'Previously on It Lives in Darkness: Refusing to turn on one another after Lucas’s death, your group swore to stand united against the Pale Whisperer.',
+        title: 'Chapter 9: Dawn Over Hollowbrook',
+        summary: 'At the heart of the oath, your relationships, trust, survival, and knowledge shape whether you break the pact for freedom or fulfill it in unity.',
+        recap: 'Previously on It Lives in Darkness: Descending into the hollow beneath the oak, you faced the truth of 1978, the fractures between friends, and the cost of ending the cycle.',
         scenes: [
           {
-            bg: 'linear-gradient(180deg, #2d0a0e 0%, #08090d 100%)',
+            bg: 'linear-gradient(180deg, #1b2234 0%, #080a10 100%)',
             lines: [
-              { speaker: 'Narrator', text: 'Black frost spiderwebs across your bedroom mirror as a rasping whisper fills the room: "Defiance has a price."' },
-              { speaker: 'Devon', text: '{name}! Come quick—something’s tearing through Hannah’s porch screen!' }
+              { speaker: 'Narrator', text: 'At the heart of the hollow, the oath’s final seal hums—shaped by every bond you kept, every truth you uncovered, and who stood beside you to the end.' },
+              { when: 'rel:Maya>=16', speaker: 'Maya', text: 'Whatever happens when the sun comes up, {name}, we made it this far because we didn’t quit on each other.' },
+              { when: 'rel:Caleb>=20', speaker: 'Caleb', text: 'Your call, {name}. Break the chain for good, or bind it on our terms.' },
+              { when: 'rel:Hannah>=13', speaker: 'Hannah', text: 'Everything from 1978 to tonight leads to this moment. Every piece of what we learned matters now.' }
             ],
             choiceId: 'ilid_9_1',
-            prompt: 'The entity attacks Hannah’s house during a blackout!',
-            timed: true,
-            options: [
-              { id: 'ilid_9_1a', text: 'Smash through the side window with a crowbar to pull Hannah out', globalPct: 57, relDelta: 3, endingTitle: 'Through the Glass', endingType: 'Chapter 9 Complete', endingDesc: 'You saved Hannah’s life, realizing hiding behind locked doors won’t stop it—you must hunt it.' },
-              { id: 'ilid_9_1b', text: '💎 Ignite an iron-salt magnesium flare on the porch (15 Gems)', gemCost: 15, globalPct: 43, relDelta: 4, endingTitle: 'Burned Back', endingType: 'Chapter 9 Complete', endingDesc: 'The flare scorched the entity’s crimson cloak, proving it can be wounded.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch10',
-        number: 10,
-        title: 'Chapter 10: Strike Back',
-        summary: 'Done running, your reunited group raids the old chapel and hardware depot to forge weapons against the dark.',
-        recap: 'Previously on It Lives in Darkness: After rescuing Hannah from the entity’s attack on her home, you discovered that intense light and consecrated iron can burn it.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #1b1926 0%, #090b10 100%)',
-            lines: [
-              { speaker: 'Caleb', text: 'High-lumen UV spotlights, iron spikes, and flare guns, {name}. Tonight, the woods don’t own us.' }
-            ],
-            choiceId: 'ilid_10_1',
-            prompt: 'You confront the Pale Whisperer at the Hollow Oak:',
+            prompt: 'The final choice over the Hollowbrook oath—shaped by your journey, trust, and knowledge:',
             timed: false,
             options: [
-              { id: 'ilid_10_1a', text: 'Trigger the crossfire UV floodlights on your signal', globalPct: 54, relDelta: 3, endingTitle: 'Blinded in the Clearing', endingType: 'Chapter 10 Complete', endingDesc: 'Caught in the beam, the creature fled toward Briar Bog—leading you straight to the one person who knows its secret.' },
-              { id: 'ilid_10_1b', text: 'Fire an iron-tipped flare directly into its shoulder', trait: 'Bold', globalPct: 46, relDelta: 3, endingTitle: 'First Blood', endingType: 'Chapter 10 Complete', endingDesc: 'Black ash spilled onto the pine needles as the wounded entity retreated toward Briar Bog.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch11',
-        number: 11,
-        title: 'Chapter 11: The Hermit of Briar Bog',
-        summary: 'Your hunt leads to Evelyn Thorne’s isolated bog cabin. What does she know about the creature—and will she help?',
-        recap: 'Previously on It Lives in Darkness: Your counter-ambush at the Hollow Oak wounded the entity and drove it toward Briar Bog, where town outcast Evelyn Thorne lives.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #14211a 0%, #080a0e 100%)',
-            lines: [
-              { speaker: 'Evelyn', text: 'Lower those flashlights before you draw it back to my porch! So... the 1978 binding finally broke.' },
-              { speaker: 'Maya', text: 'You know what that thing is, Miss Thorne? Please—tell us how to end it!' }
-            ],
-            choiceId: 'ilid_11_1',
-            prompt: 'Evelyn Thorne holds the secret to stopping the entity:',
-            timed: false,
-            options: [
-              { id: 'ilid_11_1a', text: 'Show her the matching pact scars on your palms', globalPct: 62, relDelta: 3, endingTitle: 'The Name of Malakor', endingType: 'Chapter 11 Complete', endingDesc: 'Evelyn gave you the Binding Dagger and revealed the entity’s true name: Malakor—a banished ritualist bound to the oak.' },
-              { id: 'ilid_11_1b', text: 'Offer to complete the banishment ritual she started in 1978', trait: 'Diplomatic', globalPct: 38, relDelta: 3, endingTitle: 'Keeper of the Rite', endingType: 'Chapter 11 Complete', endingDesc: 'Moved by your courage, Evelyn armed you with the Binding Dagger and the ancient banishment incantation.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch12',
-        number: 12,
-        title: 'Chapter 12: Autumn Masquerade',
-        summary: 'With the Binding Ritual completed at dusk, Hollowbrook celebrates the Autumn Formal... believing the nightmare is over.',
-        recap: 'Previously on It Lives in Darkness: With Evelyn Thorne’s Binding Dagger and the true name Malakor, you performed the banishment ritual at the Hollow Oak.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #2b1826 0%, #0b0d13 100%)',
-            lines: [
-              { speaker: 'Caleb', text: 'The woods are quiet, Toby’s color is back, and for once nobody’s looking over their shoulder, {name}.' },
-              { speaker: 'Narrator', text: 'Music echoes across the decorated gymnasium—until every clock on the wall stops at 11:59 PM.' }
-            ],
-            choiceId: 'ilid_12_1',
-            prompt: 'A rare moment of calm before midnight:',
-            timed: false,
-            options: [
-              { id: 'ilid_12_1a', text: 'Share a dance with Caleb under the paper lanterns', globalPct: 67, relDelta: 4, endingTitle: 'Before the Midnight Bell', endingType: 'Chapter 12 Complete', endingDesc: 'For one song, everything felt normal—until the gymnasium doors blew inward in a blast of freezing wind.' },
-              { id: 'ilid_12_1b', text: 'Keep Evelyn’s Binding Dagger strapped inside your coat', globalPct: 33, relDelta: 3, endingTitle: 'Never Off Guard', endingType: 'Chapter 12 Complete', endingDesc: 'Your instincts proved right the instant crimson mist poured beneath the gym doors.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch13',
-        number: 13,
-        title: 'Chapter 13: Shattered Crown',
-        summary: 'The Autumn Formal is ruined, Malakor has broken free—and Toby has been dragged into the sunken catacombs!',
-        recap: 'Previously on It Lives in Darkness: Malakor shattered the incomplete binding at the Autumn Formal, plunging the gymnasium into chaos.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #300a10 0%, #07080c 100%)',
-            lines: [
-              { speaker: 'Maya', text: 'He grabbed Toby and went down the old storm culvert behind the bleachers! {name}, we have to go NOW!' }
-            ],
-            choiceId: 'ilid_13_1',
-            prompt: 'Malakor is dragging Toby into the tunnels beneath Hollowbrook!',
-            timed: true,
-            options: [
-              { id: 'ilid_13_1a', text: 'Drop into the flooded culvert immediately with Caleb and Maya', globalPct: 61, relDelta: 3, endingTitle: 'Into the Catacombs', endingType: 'Chapter 13 Complete', endingDesc: 'You descended into the pitch-black tunnels beneath Hollowbrook before the iron grate sealed behind you.' },
-              { id: 'ilid_13_1b', text: 'Send Devon to bring Evelyn’s lantern while you pursue the trail', globalPct: 39, relDelta: 3, endingTitle: 'Reinforcements Incoming', endingType: 'Chapter 13 Complete', endingDesc: 'You tracked the trail of black frost straight toward the subterranean ritual chamber.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch14',
-        number: 14,
-        title: 'Chapter 14: Echoes of the Lost',
-        summary: 'Your rescue mission turns perilous when Malakor turns his former victims into spectral puppets in the dark.',
-        recap: 'Previously on It Lives in Darkness: Following Malakor into the subterranean tunnels beneath Hollowbrook, you raced to save Toby before the eclipse.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #131126 0%, #07080c 100%)',
-            lines: [
-              { speaker: 'Narrator', text: 'Shadowy silhouettes wearing the faces of missing townsfolk—including Lucas—step out from the cavern pillars.' },
-              { speaker: 'Hannah', text: 'It’s a trap, {name}! He’s using their voices to pull us apart!' }
-            ],
-            choiceId: 'ilid_14_1',
-            prompt: 'The spectral illusions surround your group in the cavern:',
-            timed: false,
-            options: [
-              { id: 'ilid_14_1a', text: 'Speak Lucas’s true memory aloud to shatter the illusion', globalPct: 59, relDelta: 4, endingTitle: 'Unchained Spirits', endingType: 'Chapter 14 Complete', endingDesc: 'The phantoms dissolved into warm light, opening the archway to Malakor’s altar.' },
-              { id: 'ilid_14_1b', text: '💎 Detonate a consecrated sun-flare (15 Gems)', gemCost: 15, globalPct: 41, relDelta: 4, endingTitle: 'Dawn Underground', endingType: 'Chapter 14 Complete', endingDesc: 'Blinding sunlight cleared the cavern in an instant, revealing the inner sanctum ahead.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch15',
-        number: 15,
-        title: 'Chapter 15: One Last Game',
-        summary: 'Buried secrets come out and things turn deadly during one final game at the subterranean altar.',
-        recap: 'Previously on It Lives in Darkness: Breaking free of Malakor’s spectral illusions in the catacombs, you reached the inner altar where Toby is held.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #2b090d 0%, #06070a 100%)',
-            lines: [
-              { speaker: 'Narrator', text: 'At the center of the sunken altar, Malakor raises a ritual blade over Toby: "One final game, children of the oak. Name the coward who first broke your childhood oath, and the boy lives."' },
-              { speaker: 'Caleb', text: 'It’s a lie, {name}! He wants us divided so the dagger won’t work—strike the altar core NOW!' }
-            ],
-            choiceId: 'ilid_15_1',
-            prompt: 'Final confrontation at the Hollowbrook Altar!',
-            timed: true,
-            options: [
-              { id: 'ilid_15_1a', text: 'Refuse his game and drive Evelyn’s Binding Dagger into the crimson heart', globalPct: 65, relDelta: 5, endingTitle: 'Silence in the Pines', endingType: 'True Survival Ending', endingDesc: 'Standing together without blame, you shattered Malakor’s crimson core into ash. Toby gasped awake as sunlight pierced the cavern.' },
-              { id: 'ilid_15_1b', text: 'Use Malakor’s own blood-pact words to invert the ritual circle', trait: 'Analytical', globalPct: 35, relDelta: 5, endingTitle: 'The Sealed Lantern', endingType: 'Mastermind Ending', endingDesc: 'You turned the entity’s ancient law against itself, trapping Malakor permanently inside the stone altar.' }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'ilid_ch16',
-        number: 16,
-        title: 'Chapter 16: In Memoriam',
-        summary: 'One year later... how has life changed for the survivors of Hollowbrook, and how will the fallen be remembered?',
-        recap: 'Previously on It Lives in Darkness: In the subterranean altar beneath Hollowbrook, you defeated Malakor and saved Toby—ending the nightmare forever.',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #1b2234 0%, #0b0d13 100%)',
-            lines: [
-              { speaker: 'Narrator', text: 'One year later. Golden autumn sunlight filters through the pines of Hollowbrook, where wildflowers now grow over the collapsed entrance to the catacombs.' },
-              { speaker: 'Maya', text: 'Toby just got accepted into state music camp, {name}. Neither of us would be here if you hadn’t come back for him.' },
-              { speaker: 'Caleb', text: 'The whole town came down to the lake for the memorial. Whenever you’re ready... they’re waiting for you.' }
-            ],
-            choiceId: 'ilid_16_1',
-            prompt: 'One year later, how do you close this chapter of Hollowbrook?',
-            timed: false,
-            options: [
-              { id: 'ilid_16_1a', text: 'Release a memorial lantern across the lake in honor of Lucas', globalPct: 68, relDelta: 5, endingTitle: 'Light Beyond the Pines', endingType: 'Series Finale', endingDesc: 'As golden lanterns drifted across the water, you and your friends stepped into a bright future—free from the dark at last.' },
-              { id: 'ilid_16_1b', text: 'Accept Evelyn Thorne’s journal as Hollowbrook’s sworn guardian', globalPct: 32, relDelta: 5, endingTitle: 'Guardian of Hollowbrook', endingType: 'Series Finale', endingDesc: 'Peace returned to the valley, and with Evelyn’s wisdom in hand, you ensured nothing would ever threaten Hollowbrook again.' }
+              { id: 'ilid_9_1a', rel: { Maya: 2, Caleb: 2, Hannah: 2, Devon: 2, Lucas: 2, Toby: 2 }, text: 'Shatter the old oath completely to claim hard-won freedom for Hollowbrook', trait: 'Bold', globalPct: 55, relDelta: 5, endingTitle: 'Breaking the Oath — Freedom', endingType: 'Series Finale', endingDesc: 'Drawing on everything you survived and uncovered, you broke the ancient pact—freeing Hollowbrook from its cycle at a lasting price.' },
+              { id: 'ilid_9_1b', rel: { Maya: 2, Caleb: 2, Hannah: 2, Devon: 2, Lucas: 2, Toby: 2 }, text: 'Fulfill and reshape the oath in unity to bind the dark and protect the valley together', trait: 'Diplomatic', globalPct: 45, relDelta: 5, endingTitle: 'Fulfilling the Oath — Unity', endingType: 'Series Finale', endingDesc: 'Standing together in full trust and shared resolve, you fulfilled the oath on your own terms—uniting the survivors as dawn broke over Hollowbrook.' }
             ]
           }
         ]

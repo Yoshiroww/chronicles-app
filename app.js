@@ -747,6 +747,36 @@ function computeStoryState(story) {
     (o.unflags || []).forEach(f => { delete st.flags[f]; });
     Object.entries(o.rel || {}).forEach(([k, v]) => { st.rel[k] = (st.rel[k] || 0) + v; });
   })));
+
+  // Apply STATE_TRANSITIONS from state_machine.js to derive character states
+  if (typeof STATE_TRANSITIONS !== 'undefined') {
+    Object.entries(STATE_TRANSITIONS).forEach(([flag, transition]) => {
+      if (st.flags[flag]) {
+        if (transition.char && transition.newState) {
+          const char = transition.char;
+          const newState = transition.newState;
+          // Clear all conflicting state flags for this character
+          const allStates = ['loyal', 'hostile', 'lost', 'dead', 'sacrificed', 'neutral'];
+          allStates.forEach(state => {
+            delete st.flags[`state_${char}_${state}`];
+          });
+          // Apply new state
+          st.flags[`state_${char}_${newState}`] = true;
+        }
+        // Handle injury/saved/guilt flags
+        if (transition.injury) {
+          st.flags[`injured_by_${transition.injury}`] = true;
+        }
+        if (transition.saved) {
+          st.flags[`saved_by_${transition.saved}`] = true;
+        }
+        if (transition.guilt) {
+          st.flags[`guilt_${transition.guilt}`] = true;
+        }
+      }
+    });
+  }
+
   return st;
 }
 
@@ -756,8 +786,15 @@ function checkWhen(cond) {
   if (typeof cond === 'function') return !!cond(st);
   if (Array.isArray(cond)) return cond.every(checkWhen);
   if (typeof cond === 'object') return Array.isArray(cond.any) ? cond.any.some(checkWhen) : true;
-  const neg = cond.startsWith('!');
-  const key = neg ? cond.slice(1) : cond;
+
+  // Handle negation: !flag:name, !optionId, !rel:Caleb>=3
+  let neg = false;
+  let key = cond;
+  if (typeof cond === 'string' && cond.startsWith('!')) {
+    neg = true;
+    key = cond.slice(1);
+  }
+
   let ok;
   if (key.startsWith('flag:')) {
     ok = !!st.flags[key.slice(5)];
@@ -794,9 +831,32 @@ function buildRecap(chapter) {
 }
 
 function resolveChapterStartScene(chapter) {
-  if (!Array.isArray(chapter.entryRoutes)) return 0;
-  const match = chapter.entryRoutes.find(route => checkWhen(route.when));
-  return match && typeof match.sceneIndex === 'number' ? match.sceneIndex : 0;
+  // Use entryScenes object { A: 0, B: 1, C: 2 } and check previous chapter outcome flags
+  if (chapter.entryScenes && typeof chapter.entryScenes === 'object') {
+    const entryScenes = chapter.entryScenes;
+    // Determine which outcome from previous chapter (chX_outcome_A/B/C)
+    // The chapter number is in chapter.number, so previous chapter is chapter.number - 1
+    const prevChapterNum = chapter.number - 1;
+    if (prevChapterNum >= 1) {
+      const outcomeFlags = [`ch${prevChapterNum}_outcome_A`, `ch${prevChapterNum}_outcome_B`, `ch${prevChapterNum}_outcome_C`];
+      for (const flag of outcomeFlags) {
+        if (readerState.cont && readerState.cont.flags && readerState.cont.flags[flag]) {
+          const outcomeKey = flag.slice(-1); // 'A', 'B', or 'C'
+          if (entryScenes[outcomeKey] !== undefined) {
+            return entryScenes[outcomeKey];
+          }
+        }
+      }
+    }
+    // Fallback: if no outcome flag found, default to entry A (index 0)
+    return entryScenes['A'] ?? 0;
+  }
+  // Legacy fallback for entryRoutes array
+  if (Array.isArray(chapter.entryRoutes)) {
+    const match = chapter.entryRoutes.find(route => checkWhen(route.when));
+    return match && typeof match.sceneIndex === 'number' ? match.sceneIndex : 0;
+  }
+  return 0;
 }
 
 function launchChapter(storyId, chapterIndex = 0) {

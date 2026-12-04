@@ -1235,7 +1235,7 @@ async function handleForgotPassword() {
   }
 
   const { error } = await sb.auth.resetPasswordForEmail(email, {
-    redirectTo: 'https://yoshiroww.github.io/chronicles-app/'
+    redirectTo: 'https://yoshiroww.github.io/chronicles-app/reset-password.html'
   });
 
   if (error) {

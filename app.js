@@ -1983,6 +1983,4 @@ window.addEventListener("DOMContentLoaded", async () => {
     console.error("Session restore error:", err);
   }
 });
-```[cite: 12]
 
-Send **`ilid_ch1.js`** next whenever you're ready!

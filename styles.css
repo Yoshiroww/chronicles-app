@@ -1382,3 +1382,28 @@ h1, h2, h3, .brand-name {
     flex-wrap: wrap;
   }
 }
+.pw-wrap {
+  position: relative;
+  width: 100%;
+  margin-bottom: 14px;
+}
+.pw-wrap input {
+  margin-bottom: 0;
+  padding-right: 42px;
+}
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
+  padding: 4px 6px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.pw-toggle:hover {
+  background: transparent;
+  color: #fbbf24;
+}

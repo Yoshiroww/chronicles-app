@@ -2,7 +2,7 @@ const INITIAL_URL = window.location.href;
 let isRecoverySession = INITIAL_URL.includes('type=recovery') || INITIAL_URL.includes('code=');
 
 const SUPABASE_URL = "https://symbnaaymfzdwvaxopyp.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_a7Yhg0YhCHceyliC0azVWg_6Jo8W0ei";
+const SUPABASE_ANON_KEY = "sb_publishable_a7YhgOYhCHceyliC0azVWg_6Jo8WOei";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 function openRecoveryUI() {

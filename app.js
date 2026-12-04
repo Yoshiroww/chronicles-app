@@ -1,26 +1,32 @@
+const INITIAL_URL = window.location.href;
+let isRecoverySession = INITIAL_URL.includes('type=recovery') || INITIAL_URL.includes('code=');
+
 const SUPABASE_URL = "https://symbnaaymfzdwvaxopyp.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_a7YhgOYhCHceyliC0azVWg_6Jo8WOei";
+const SUPABASE_ANON_KEY = "sb_publishable_a7Yhg0YhCHceyliC0azVWg_6Jo8W0ei";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+function openRecoveryUI() {
+  isRecoverySession = true;
+  const modal = document.getElementById('modal-reset-password');
+  if (modal) modal.classList.remove('hidden');
 
-function checkPasswordRecoveryRedirect() {
-  const hash = window.location.hash || '';
-  const search = window.location.search || '';
-  if (hash.includes('type=recovery') || search.includes('type=recovery')) {
-    setTimeout(() => {
-      document.getElementById('modal-reset-password')?.classList.remove('hidden');
-    }, 300);
+  const currentPwInput = document.querySelector('input[placeholder*="current password" i]');
+  if (currentPwInput) {
+    currentPwInput.removeAttribute('required');
+    currentPwInput.placeholder = 'Not required (Password Recovery active)';
   }
 }
 
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
-    document.getElementById('modal-reset-password')?.classList.remove('hidden');
+    openRecoveryUI();
   }
 });
 
-window.addEventListener('DOMContentLoaded', checkPasswordRecoveryRedirect);
-
+if (isRecoverySession) {
+  window.addEventListener('DOMContentLoaded', () => setTimeout(openRecoveryUI, 200));
+  setTimeout(openRecoveryUI, 400);
+}
 
 let supabaseUser = null;
 async function saveCloudProgress(playerState) {

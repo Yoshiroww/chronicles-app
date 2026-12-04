@@ -3,11 +3,23 @@ const SUPABASE_ANON_KEY = "sb_publishable_a7YhgOYhCHceyliC0azVWg_6Jo8WOei";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 
+function checkPasswordRecoveryRedirect() {
+  const hash = window.location.hash || '';
+  const search = window.location.search || '';
+  if (hash.includes('type=recovery') || search.includes('type=recovery')) {
+    setTimeout(() => {
+      document.getElementById('modal-reset-password')?.classList.remove('hidden');
+    }, 300);
+  }
+}
+
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
     document.getElementById('modal-reset-password')?.classList.remove('hidden');
   }
 });
+
+window.addEventListener('DOMContentLoaded', checkPasswordRecoveryRedirect);
 
 
 let supabaseUser = null;

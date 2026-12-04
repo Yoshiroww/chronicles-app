@@ -298,9 +298,14 @@
             <input type="text" id="signin-email" class="input-field" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
           </div>
           <div class="control-group">
-            <label>Password / PIN</label>
-            <input type="password" id="signin-password" class="input-field" required placeholder="Enter password" />
-          </div>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <label for="signin-password" style="margin:0;">Password / PIN</label>
+    <button type="button" onclick="handleForgotPassword()" style="background:none; border:none; padding:0; color:#f5c451; font-size:0.82rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px;">
+      Forgot password?
+    </button>
+  </div>
+  <input type="password" id="signin-password" class="input-field" required placeholder="Enter password" />
+</div>
           <button type="submit" class="btn-primary full-width">Sign In</button>
         </form>
 
@@ -600,6 +605,22 @@
       <button class="btn-primary full-width" onclick="exchangeGemsForKey()">Exchange 15 💎 → 1 🔑 Key</button>
       <button class="btn-secondary full-width" onclick="closeModal('modal-gems'); openStreakModal();">Daily Check-In &amp; Promo Codes</button>
     </div>
+  </div>
+</div>
+	<div id="modal-reset-password" class="modal-backdrop hidden">
+  <div class="modal-card" style="max-width:400px;">
+    <h3 style="margin-top:0;">Set New Password</h3>
+    <p class="muted" style="font-size:0.9rem;">Enter a new password for your Chronicles account (minimum 6 characters).</p>
+    <form onsubmit="submitNewPassword(event)">
+      <div class="control-group">
+        <label for="new-reset-password">New Password</label>
+        <input type="password" id="new-reset-password" class="input-field" minlength="6" required placeholder="Enter new password" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="hud-btn" onclick="closeModal('modal-reset-password')">Cancel</button>
+        <button type="submit" class="btn-primary">Update Password</button>
+      </div>
+    </form>
   </div>
 </div>
 <script src="i18n.js"></script>

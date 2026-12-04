@@ -420,7 +420,6 @@
 
       <div class="admin-tabs">
         <button class="filter-chip active" onclick="switchAdminSubtab('accounts', this)">Player Accounts</button>
-        <button class="filter-chip" onclick="switchAdminSubtab('builder', this)">No-Code Story Builder</button>
         <button class="filter-chip" onclick="switchAdminSubtab('promos', this)">Promo Codes</button>
       </div>
 
@@ -444,53 +443,6 @@
             <tbody id="admin-accounts-tbody"></tbody>
           </table>
         </div>
-      </div>
-
-      <div id="admin-subtab-builder" class="panel-box hidden">
-        <h3>No-Code Story Builder</h3>
-        <p class="muted">Create a custom playable book and publish it straight to the Library</p>
-        <form id="story-builder-form" onsubmit="publishCustomStory(event)">
-          <div class="form-row-2">
-            <div class="control-group">
-              <label>Book Title</label>
-              <input type="text" id="sb-title" class="input-field" required placeholder="e.g. Midnight in Hollowbrook" />
-            </div>
-            <div class="control-group">
-              <label>Genre</label>
-              <select id="sb-genre" class="input-field">
-                <option value="Horror">Horror</option>
-                <option value="Sci-Fi">Sci-Fi</option>
-                <option value="Fantasy">Fantasy</option>
-                <option value="Royal">Royal Intrigue</option>
-              </select>
-            </div>
-          </div>
-          <div class="control-group">
-            <label>Synopsis</label>
-            <input type="text" id="sb-desc" class="input-field" required placeholder="Short hook for the library card..." />
-          </div>
-          <div class="form-row-2">
-            <div class="control-group">
-              <label>Co-Star NPC Name</label>
-              <input type="text" id="sb-npc" class="input-field" required placeholder="e.g. Caleb" />
-            </div>
-            <div class="control-group">
-              <label>Opening Dialogue Line</label>
-              <input type="text" id="sb-line1" class="input-field" required placeholder="What happens as Chapter 1 begins?" />
-            </div>
-          </div>
-          <div class="form-row-2">
-            <div class="control-group">
-              <label>Choice A</label>
-              <input type="text" id="sb-choice-a" class="input-field" required placeholder="e.g. Step into the fog alone" />
-            </div>
-            <div class="control-group">
-              <label>Choice B</label>
-              <input type="text" id="sb-choice-b" class="input-field" required placeholder="e.g. Rally the group before moving" />
-            </div>
-          </div>
-          <button type="submit" class="btn-primary">Publish Book to Library</button>
-        </form>
       </div>
 
       <div id="admin-subtab-promos" class="panel-box hidden">
@@ -542,11 +494,27 @@
 
   <!-- MODAL: ADMIN EDIT ACCOUNT -->
   <div id="modal-admin-edit" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-admin-edit')">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:520px;">
       <div class="modal-header">
         <h3>Edit Account: <span id="edit-acc-title"></span></h3>
         <button class="icon-btn" onclick="closeModal('modal-admin-edit')">✕</button>
       </div>
+
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px; margin-bottom:16px; font-size:0.88rem;">
+        <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:8px;">
+          <span class="muted">Last Login Time:</span>
+          <strong id="edit-acc-lastlogin">No login recorded yet</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:10px;">
+          <span class="muted">Last Book Played:</span>
+          <strong id="edit-acc-lastbook" style="color:var(--gold);">None played yet</strong>
+        </div>
+        <div>
+          <span class="muted" style="display:block; margin-bottom:6px;">Books Played:</span>
+          <div id="edit-acc-bookslist" style="display:flex; flex-direction:column; gap:6px; max-height:130px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
       <form onsubmit="saveAdminAccountEdit(event)">
         <input type="hidden" id="edit-acc-username" />
         <div class="form-row-2">
@@ -565,7 +533,7 @@
         </div>
         <div class="control-group">
           <label>Reset Password / PIN</label>
-          <input type="text" id="edit-acc-password" class="input-field" minlength="4" required />
+          <input type="text" id="edit-acc-password" class="input-field" minlength="4" placeholder="Leave blank to keep current password" />
         </div>
         <button type="submit" class="btn-primary full-width">Save Changes</button>
       </form>

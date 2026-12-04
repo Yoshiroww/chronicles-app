@@ -119,6 +119,12 @@
         </div>
       </div>
 
+      <div class="story-consequences-panel panel-box" id="story-consequences-panel" style="margin-bottom:20px; display:none;">
+        <h3>Your Story So Far</h3>
+        <p class="muted">A timeline of the major choices you've made in this book.</p>
+        <div id="story-consequences-list" style="display:flex; flex-direction:column; gap:10px; margin-top:14px;"></div>
+      </div>
+
       <div class="chapters-list" id="chapters-list-container"></div>
     </section>
 
@@ -211,6 +217,7 @@
           <h2 id="recap-chapter-title" style="margin:12px 0;">Chapter 2</h2>
           <p id="recap-text" class="recap-body"></p>
           <button class="btn-primary" onclick="dismissRecapAndStart()">Begin Chapter ▸</button>
+          <button class="btn-secondary" onclick="openStoryLog()" style="margin-top:14px;">View Full Dialogue Log</button>
         </div>
 
         <!-- Active Reader Stage -->

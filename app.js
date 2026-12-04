@@ -574,7 +574,52 @@ function openBookHub(storyId) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-chapters').classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Render consequences timeline
+  if (currentUser) renderBookConsequences(story);
 };
+
+function renderBookConsequences(story) {
+  const panel = document.getElementById('story-consequences-panel');
+  const list = document.getElementById('story-consequences-list');
+  if (!panel || !list) return;
+
+  // Find all choices in currentUser.choiceHistory for this story
+  const history = (currentUser && currentUser.choiceHistory) || [];
+  const storyChoices = history.filter(c => c.storyId === story.id);
+
+  // Cross-reference with chapter data to find major choices (those with recap or major:true)
+  // We need to check the original option data to see if it has recap or major
+  const majorChoices = [];
+  story.chapters.forEach(ch => {
+    (ch.scenes || []).forEach(sc => {
+      (sc.options || []).forEach(opt => {
+        const choiceRecord = storyChoices.find(c => c.choiceId === sc.choiceId && c.optionId === opt.id);
+        if (choiceRecord && (opt.recap || opt.major)) {
+          majorChoices.push({
+            chapterTitle: ch.title,
+            optionText: formatStoryText(opt.text),
+            prompt: sc.prompt,
+            recap: opt.recap
+          });
+        }
+      });
+    });
+  });
+
+  if (majorChoices.length === 0) {
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  list.innerHTML = majorChoices.map(mc => `
+    <div class="stat-row-card">
+      <strong>${mc.chapterTitle}</strong>: ${mc.optionText}
+      ${mc.recap ? `<p class="muted" style="font-size:0.85rem; margin-top:4px;">${mc.recap}</p>` : ''}
+    </div>
+  `).join('');
+}
 
 
 function unlockAndPlayChapter(storyId, chapterIndex) {
@@ -611,7 +656,7 @@ function unlockAndPlayChapter(storyId, chapterIndex) {
   }
 
   currentUser.keys -= 1;
-  currentUser.unlockedChapters = [...(currentUser.unlockedChapters || []), chapter.id];
+  currentUser.unlockedChapters = [...(currentUser.unlockedChapters || []), { id: chapter.id, currency: 'key' }];
   saveCurrentUser();
   updateHeaderAndVisibility();
   showToast(`🔑 Unlocked ${chapter.title}! (${currentUser.keys} Keys remaining)`);
@@ -1937,14 +1982,36 @@ window.addEventListener('keydown', (e) => {
 })();
 // --- Story Reset & Half-Key + 10 Gems Refund ---
 function calculateStoryResetRefund(story) {
-  if (!currentUser || !story) return { keysSpent: 0, keysRefund: 0, gemsRefund: 0 };
+  if (!currentUser || !story) return { keysSpent: 0, keysRefund: 0, gemsRefund: 0, keyUnlocks: 0, gemUnlocks: 0 };
   // Chapter 1 (index 0) is always free; count paid unlocked chapters (index >= 1)
   const paidChapterIds = story.chapters.slice(1).map(ch => ch.id);
-  const keysSpent = paidChapterIds.filter(id => (currentUser.unlockedChapters || []).includes(id)).length;
 
-  const keysRefund = Math.floor(keysSpent / 2);
-  const gemsRefund = (keysSpent % 2 === 1) ? 10 : 0; // Odd keys spent -> leftover half refunded as 10 Diamonds
-  return { keysSpent, keysRefund, gemsRefund };
+  // Handle both old format (array of strings) and new format (array of objects with id + currency)
+  const unlocked = currentUser.unlockedChapters || [];
+  let keyUnlocks = 0;
+  let gemUnlocks = 0;
+
+  paidChapterIds.forEach(id => {
+    const found = unlocked.find(u => {
+      if (typeof u === 'string') return u === id;
+      if (typeof u === 'object' && u.id) return u.id === id;
+      return false;
+    });
+    if (found) {
+      if (typeof found === 'object' && found.currency === 'gem') {
+        gemUnlocks++;
+      } else {
+        keyUnlocks++;
+      }
+    }
+  });
+
+  const keysSpent = keyUnlocks + gemUnlocks; // Total chapters unlocked
+  // Refund: 1 Key per key-unlocked chapter, 15 Gems per gem-unlocked chapter
+  const keysRefund = keyUnlocks;
+  const gemsRefund = gemUnlocks * 15;
+
+  return { keysSpent, keysRefund, gemsRefund, keyUnlocks, gemUnlocks };
 }
 
 function openResetStoryModal() {
@@ -1952,9 +2019,9 @@ function openResetStoryModal() {
   const story = getAllStories().find(s => s.id === activeHubStoryId);
   if (!story) return;
 
-  const { keysSpent, keysRefund, gemsRefund } = calculateStoryResetRefund(story);
+  const { keysSpent, keysRefund, gemsRefund, keyUnlocks, gemUnlocks } = calculateStoryResetRefund(story);
   document.getElementById('reset-story-warning-text').textContent =
-    `Are you sure you want to reset "${story.title}"? You spent ${keysSpent} 🔑 Key${keysSpent === 1 ? '' : 's'} on this story.`;
+    `Are you sure you want to reset "${story.title}"? You unlocked ${keysSpent} chapter${keysSpent === 1 ? '' : 's'} (${keyUnlocks} with Keys, ${gemUnlocks} with Gems).`;
 
   let refundText = `+${keysRefund} 🔑 Key${keysRefund === 1 ? '' : 's'}`;
   if (gemsRefund > 0) refundText += ` & +${gemsRefund} 💎 Diamonds`;
@@ -1971,8 +2038,11 @@ function confirmResetStory() {
   const { keysRefund, gemsRefund } = calculateStoryResetRefund(story);
   const storyChapterIds = story.chapters.map(c => c.id);
 
-  // Wipe unlocked chapters, completed endings, and choice history for this story only
-  currentUser.unlockedChapters = (currentUser.unlockedChapters || []).filter(id => !storyChapterIds.includes(id));
+  // Wipe unlocked chapters (handling new object format), completed endings, and choice history for this story only
+  currentUser.unlockedChapters = (currentUser.unlockedChapters || []).filter(u => {
+    const id = typeof u === 'object' ? u.id : u;
+    return !storyChapterIds.includes(id);
+  });
   currentUser.completedEndings = currentUser.completedEndings.filter(e => e.storyId !== story.id);
   currentUser.choiceHistory = currentUser.choiceHistory.filter(c => c.storyId !== story.id);
   storyChapterIds.forEach(id => clearMidChapterProgress(id));

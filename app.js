@@ -793,6 +793,12 @@ function buildRecap(chapter) {
   return [...manual, ...auto].join(' ');
 }
 
+function resolveChapterStartScene(chapter) {
+  if (!Array.isArray(chapter.entryRoutes)) return 0;
+  const match = chapter.entryRoutes.find(route => checkWhen(route.when));
+  return match && typeof match.sceneIndex === 'number' ? match.sceneIndex : 0;
+}
+
 function launchChapter(storyId, chapterIndex = 0) {
   const story = getAllStories().find(s => s.id === storyId);
   if (!story || !story.chapters[chapterIndex]) return;

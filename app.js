@@ -182,6 +182,33 @@ function syncDailyKeys(user) {
   }
 }
 
+function recordPlayerBookActivity(story, chapter, sceneIndex = 0) {
+  if (!currentUser || !story || !chapter) return;
+  const nowIso = new Date().toISOString();
+  currentUser.lastPlayedBook = {
+    storyId: story.id,
+    title: story.title,
+    chapterNumber: chapter.number,
+    chapterTitle: chapter.title,
+    sceneIndex,
+    playedAt: nowIso
+  };
+  if (!currentUser.playedBooks || typeof currentUser.playedBooks !== 'object') {
+    currentUser.playedBooks = {};
+  }
+  const existing = currentUser.playedBooks[story.id];
+  const highestChapter = Math.max(existing?.chapterNumber || 0, chapter.number);
+  currentUser.playedBooks[story.id] = {
+    storyId: story.id,
+    title: story.title,
+    chapterNumber: highestChapter,
+    lastChapterNumber: chapter.number,
+    sceneIndex,
+    lastPlayedAt: nowIso
+  };
+  saveCurrentUser();
+}
+
 // --- Storage Helpers ---
 function getAccounts() {
   let accounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS) || 'null');
@@ -804,6 +831,8 @@ function launchChapter(storyId, chapterIndex = 0) {
     typeTimer: null
   };
 
+  recordPlayerBookActivity(story, chapter, readerState.sceneIndex);
+
   readerState.cont = computeStoryState(story);
   readerState.expandedScenes = readerState.rawScenes.map(resolveScene);
   const recapText = buildRecap(chapter);
@@ -1094,6 +1123,7 @@ function finishChapter(endingOpt) {
         endingType: endingOpt.endingType
       });
     }
+    recordPlayerBookActivity(readerState.story, readerState.chapter, 0);
     saveCurrentUser();
     updateHeaderAndVisibility();
   }
@@ -1310,6 +1340,7 @@ async function handleSignIn(e) {
   };
 
   acc.email = id;
+  acc.lastLoginAt = new Date().toISOString();
   delete acc.password;
   accounts[acc.username.toLowerCase()] = acc;
   saveAccounts(accounts);
@@ -1359,6 +1390,7 @@ async function handleRegister(e) {
     gems: 30,
     keys: DAILY_KEYS_AMOUNT,
     lastKeyGrantDate: todayStr,
+    lastLoginAt: new Date().toISOString(),
     unlockedChapters: [],
     avatar: createDefaultAvatar('female'),
     completedEndings: [],
@@ -1540,6 +1572,7 @@ async function fetchAllCloudAccounts() {
     .filter(row => row.data && row.data.username)
     .map(row => ({
       user_id: row.user_id,
+      cloudUpdatedAt: row.updated_at,
       ...row.data
     }));
 
@@ -1568,7 +1601,6 @@ function switchAdminSubtab(subtab, btn) {
   document.querySelectorAll('.admin-tabs .filter-chip').forEach(c => c.classList.remove('active'));
   if (btn) btn.classList.add('active');
   document.getElementById('admin-subtab-accounts').classList.toggle('hidden', subtab !== 'accounts');
-  document.getElementById('admin-subtab-builder').classList.toggle('hidden', subtab !== 'builder');
   document.getElementById('admin-subtab-promos').classList.toggle('hidden', subtab !== 'promos');
 }
 
@@ -1594,6 +1626,19 @@ function renderAdminAccountsTable() {
   `).join('');
 }
 
+function formatAdminDateTime(isoString) {
+  if (!isoString) return 'No login recorded yet';
+  const dt = new Date(isoString);
+  if (isNaN(dt.getTime())) return 'No login recorded yet';
+  return dt.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
 function openAdminEditModal(userId) {
   const acc = adminCloudCache.find(a => a.user_id === userId);
   if (!acc) return;
@@ -1602,8 +1647,79 @@ function openAdminEditModal(userId) {
   document.getElementById('edit-acc-gems').value = acc.gems ?? 0;
   document.getElementById('edit-acc-keys').value = acc.keys ?? 4;
   document.getElementById('edit-acc-charname').value = acc.avatar?.name || '';
+
   const pwInput = document.getElementById('edit-acc-password');
   if (pwInput) pwInput.value = '';
+
+  const lastLoginRaw = acc.lastLoginAt || acc.cloudUpdatedAt || null;
+  document.getElementById('edit-acc-lastlogin').textContent = formatAdminDateTime(lastLoginRaw);
+
+  const lastBookEl = document.getElementById('edit-acc-lastbook');
+  const booksListEl = document.getElementById('edit-acc-bookslist');
+  const allStories = getAllStories();
+
+  // Build unified map of books played from playedBooks + historical completedEndings/choiceHistory
+  const booksMap = {};
+  if (acc.playedBooks && typeof acc.playedBooks === 'object') {
+    Object.values(acc.playedBooks).forEach(entry => {
+      booksMap[entry.storyId] = {
+        title: entry.title,
+        chapterNumber: entry.lastChapterNumber || entry.chapterNumber || 1,
+        sceneIndex: entry.sceneIndex ?? 0
+      };
+    });
+  }
+
+  (acc.completedEndings || []).forEach(end => {
+    const storyMeta = allStories.find(s => s.id === end.storyId);
+    const chObj = storyMeta?.chapters.find(c => c.id === end.chapterId);
+    const chNum = chObj ? chObj.number : 1;
+    if (!booksMap[end.storyId]) {
+      booksMap[end.storyId] = {
+        title: end.storyTitle || storyMeta?.title || end.storyId,
+        chapterNumber: chNum,
+        sceneIndex: 0
+      };
+    } else if (chNum > booksMap[end.storyId].chapterNumber) {
+      booksMap[end.storyId].chapterNumber = chNum;
+    }
+  });
+
+  (acc.choiceHistory || []).forEach(ch => {
+    const storyMeta = allStories.find(s => s.id === ch.storyId);
+    const chObj = storyMeta?.chapters.find(c => c.id === ch.chapterId);
+    const chNum = chObj ? chObj.number : 1;
+    if (!booksMap[ch.storyId]) {
+      booksMap[ch.storyId] = {
+        title: ch.storyTitle || storyMeta?.title || ch.storyId,
+        chapterNumber: chNum,
+        sceneIndex: 0
+      };
+    }
+  });
+
+  const bookEntries = Object.values(booksMap);
+
+  if (acc.lastPlayedBook && acc.lastPlayedBook.title) {
+    lastBookEl.textContent = `${acc.lastPlayedBook.title} (Ch. ${acc.lastPlayedBook.chapterNumber || 1})`;
+  } else if (bookEntries.length > 0) {
+    const fallbackLast = bookEntries[bookEntries.length - 1];
+    lastBookEl.textContent = `${fallbackLast.title} (Ch. ${fallbackLast.chapterNumber})`;
+  } else {
+    lastBookEl.textContent = 'None played yet';
+  }
+
+  if (bookEntries.length === 0) {
+    booksListEl.innerHTML = `<span class="muted" style="font-style:italic; font-size:0.84rem;">No books played yet</span>`;
+  } else {
+    booksListEl.innerHTML = bookEntries.map(b => `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.3); padding:6px 10px; border-radius:6px; font-size:0.84rem;">
+        <strong>${b.title}</strong>
+        <span class="muted">Chapter ${b.chapterNumber}</span>
+      </div>
+    `).join('');
+  }
+
   document.getElementById('modal-admin-edit').classList.remove('hidden');
 }
 
@@ -1615,10 +1731,16 @@ async function saveAdminAccountEdit(e) {
 
   const updatedData = { ...acc };
   delete updatedData.user_id;
+  delete updatedData.cloudUpdatedAt;
   updatedData.gems = parseInt(document.getElementById('edit-acc-gems').value, 10) || 0;
   updatedData.keys = parseInt(document.getElementById('edit-acc-keys').value, 10) || 0;
   if (!updatedData.avatar) updatedData.avatar = createDefaultAvatar('female');
   updatedData.avatar.name = document.getElementById('edit-acc-charname').value.trim();
+
+  const newPw = (document.getElementById('edit-acc-password')?.value || '').trim();
+  if (newPw) {
+    updatedData.adminResetPassword = newPw;
+  }
 
   const { error } = await sb
     .from('user_progress')
@@ -1664,6 +1786,7 @@ async function grantAllBonusGems() {
   for (const acc of adminCloudCache) {
     const updatedData = { ...acc, gems: (acc.gems || 0) + 25 };
     delete updatedData.user_id;
+    delete updatedData.cloudUpdatedAt;
     await sb
       .from('user_progress')
       .update({
@@ -1690,60 +1813,6 @@ function grantAllBonusKeys() {
   updateHeaderAndVisibility();
   renderAdminView();
   showToast('Granted +4 🔑 to all accounts!');
-}
-
-function publishCustomStory(e) {
-  e.preventDefault();
-  const title = document.getElementById('sb-title').value.trim();
-  const genre = document.getElementById('sb-genre').value;
-  const desc = document.getElementById('sb-desc').value.trim();
-  const npcName = document.getElementById('sb-npc').value.trim();
-  const line1 = document.getElementById('sb-line1').value.trim();
-  const choiceA = document.getElementById('sb-choice-a').value.trim();
-  const choiceB = document.getElementById('sb-choice-b').value.trim();
-
-  const custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_STORIES) || '[]');
-  const storyId = 'custom_' + Date.now();
-
-  custom.push({
-    id: storyId,
-    title,
-    genre,
-    coverGradient: 'linear-gradient(135deg, #1e293b 0%, #7f1d1d 55%, #f59e0b 100%)',
-    description: desc,
-    cast: {
-      [npcName]: { name: npcName, skin: '#eab896', hairColor: '#18181f', outfitPrimary: '#1e293b', outfitAccent: '#f5c469' }
-    },
-    chapters: [
-      {
-        id: storyId + '_ch1',
-        number: 1,
-        title: 'Chapter 1: Into the Unknown',
-        summary: desc,
-        recap: '',
-        scenes: [
-          {
-            bg: 'linear-gradient(180deg, #162436 0%, #0b0d13 100%)',
-            lines: [
-              { speaker: 'Narrator', text: line1 },
-              { speaker: npcName, text: 'The decision rests in your hands, {name}. What do we do?' }
-            ],
-            choiceId: storyId + '_c1',
-            prompt: 'Choose your path:',
-            timed: false,
-            options: [
-              { id: storyId + '_a', text: choiceA, globalPct: 54, relDelta: 3, endingTitle: 'Path of Valor', endingType: 'Bold Ending', endingDesc: `Alongside ${npcName}, your fearless decision changed everything forever.` },
-              { id: storyId + '_b', text: choiceB, globalPct: 46, relDelta: 3, endingTitle: 'Path of Wisdom', endingType: 'Diplomatic Ending', endingDesc: `Through sharp strategy with ${npcName}, you turned an impossible crisis into triumph.` }
-            ]
-          }
-        ]
-      }
-    ]
-  });
-
-  localStorage.setItem(STORAGE_KEYS.CUSTOM_STORIES, JSON.stringify(custom));
-  e.target.reset();
-  showToast(`"${title}" published to Library!`);
 }
 
 function createPromoCode(e) {
@@ -1891,6 +1960,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         const accounts = getAccounts();
         const key = (cloudData.username || session.user.email.split("@")[0]).toLowerCase();
         delete cloudData.password;
+        cloudData.lastLoginAt = new Date().toISOString();
         accounts[key] = cloudData;
         saveAccounts(accounts);
         currentUser = cloudData;

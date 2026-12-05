@@ -3,7 +3,7 @@ window.ILID_CHAPTER_4 = {
   number: 4,
   title: "Chapter 4: Roots of the Oath",
   summary: "After resealing the 1978 relic, the six friends approach the Hollow Oak to unmake their sixth-grade oath—only to discover the crimson ribbons have been moved and each ribbon ties to a personal promise being altered by the woods.",
-  recap: "Previously on It Lives in Darkness: After recovering the stolen 1978 antler-marrow relic from the Hollowbrook Sheriff's Station evidence vault, escaping the Pale Whisperer in Cedar Alley, and laying all six blood-bound pocketknives across Evelyn Thorne's iron strongbox, the immediate hunt eased—but the unfinished sixth-grade oath at the Hollow Oak still pulls on all six of you.",
+  recap: "After recovering the stolen 1978 antler-marrow relic from the Hollowbrook Sheriff's Station evidence vault, escaping the Pale Whisperer in Cedar Alley, and laying all six blood-bound pocketknives across Evelyn Thorne's iron strongbox, the immediate hunt eased—but the unfinished sixth-grade oath at the Hollow Oak still pulls on all six of you.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     // Entry Scenes (0, 1, 2)

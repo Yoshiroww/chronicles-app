@@ -271,9 +271,9 @@ window.ILID_CHAPTER_1 = {
       prompt: "You're back in town, Toby is still in the woods, and all six of you are marked:",
       timed: false,
       options: [
-        { id: 'ilid_ch1_12a1', flags: ['summoned_group', 'ch1_outcome_A'], rel: { Devon: 1, Hannah: 1, Lucas: 1 }, text: "Tell Devon to drive straight to Miller's Diner and summon Hannah and Lucas tonight", globalPct: 67, relDelta: 3, nextScene: 0 },
-        { id: 'ilid_ch1_12b1', remember: 'Maya', flags: ['swore_to_maya', 'ch1_outcome_B'], rel: { Maya: 2 }, recap: 'You swore to Maya on your life that you would bring Toby home.', major: true, text: 'Swear to Maya on your life that you will bring Toby home before dawn', trait: 'Diplomatic', globalPct: 33, relDelta: 4, nextScene: 0 },
-        { id: 'ilid_ch1_12c1', flags: ['lost_caleb', 'state_caleb_lost', 'ch1_outcome_C'], rel: { Maya: 1, Devon: 1, Hannah: 1, Lucas: 1 }, text: 'Hold the line against the Pale Whisperer—Caleb will draw it back into the trees, and we press on without him', globalPct: 50, relDelta: 2, nextScene: 0 }
+        { id: 'ilid_ch1_12a1', flags: ['summoned_group', 'ch1_outcome_A'], rel: { Devon: 1, Hannah: 1, Lucas: 1 }, text: "Tell Devon to drive straight to Miller's Diner and summon Hannah and Lucas tonight", globalPct: 67, relDelta: 3, endingTitle: "The Pact Reopened", endingType: "Chapter 1 Complete", endingDesc: "You escaped the timberline alive—and reunited the six kids of Hollowbrook to face the ancient debt coming due." },
+        { id: 'ilid_ch1_12b1', remember: 'Maya', flags: ['swore_to_maya', 'ch1_outcome_B'], rel: { Maya: 2 }, recap: 'You swore to Maya on your life that you would bring Toby home.', major: true, text: 'Swear to Maya on your life that you will bring Toby home before dawn', trait: 'Diplomatic', globalPct: 33, relDelta: 4, endingTitle: "Oath in the Dark", endingType: "Chapter 1 Complete", endingDesc: "With Toby's cracked phone as proof, you rallied your fractured friends for a midnight stand against the Pale Whisperer." },
+        { id: 'ilid_ch1_12c1', flags: ['lost_caleb', 'state_caleb_lost', 'ch1_outcome_C'], rel: { Maya: 1, Devon: 1, Hannah: 1, Lucas: 1 }, text: 'Hold the line against the Pale Whisperer—Caleb will draw it back into the trees, and we press on without him', globalPct: 50, relDelta: 2, endingTitle: "The Cost of Survival", endingType: "Chapter 1 Complete", endingDesc: "You escaped the woods, but Caleb was left behind in the dark. The debt is paid in blood, and the woods are not finished with you." }
       ]
     }
   ]

@@ -1944,13 +1944,87 @@ function createPromoCode(e) {
 function renderAdminPromoList() {
   const promos = getPromos();
   document.getElementById('admin-promo-list').innerHTML = Object.entries(promos).map(([code, gems]) => `
-    <span class="badge-gold">${code}: +${gems} 💎</span>
+    <span class="badge-gold promo-chip" data-code="${code}">
+      ${code}: +${gems} 💎
+      <button class="promo-delete-btn" data-code="${code}" title="Delete promo code" aria-label="Delete ${code}">✕</button>
+    </span>
   `).join('');
+
+  // Attach click handlers for delete buttons
+  document.querySelectorAll('.promo-delete-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.code;
+      confirmDeletePromoCode(code);
+    });
+  });
+}
+
+function confirmDeletePromoCode(code) {
+  // Enforce admin check
+  if (!currentUser || currentUser.role !== 'admin') {
+    showToast('Only administrators can delete promo codes.');
+    return;
+  }
+
+  // Create confirmation modal using existing modal pattern
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>Delete Promo Code</h3>
+        <button class="icon-btn" onclick="closeModalOnBg({target: {id: 'modal-delete-promo'}}, 'modal-delete-promo')">✕</button>
+      </div>
+      <p class="muted" style="margin-bottom:18px;">Delete promo code <strong>${code}</strong>? This cannot be undone.</p>
+      <p class="muted" style="font-size:0.85rem; margin-bottom:20px;">Players who already redeemed it will keep their Gems.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn-secondary" onclick="closeModal('modal-delete-promo')">Cancel</button>
+        <button class="btn-danger" onclick="deletePromoCodeConfirmed('${code}')">Delete</button>
+      </div>
+    </div>
+  `;
+  overlay.id = 'modal-delete-promo';
+  overlay.onclick = (e) => closeModalOnBg(e, 'modal-delete-promo');
+  document.body.appendChild(overlay);
+  // Remove hidden class to show
+  setTimeout(() => overlay.classList.remove('hidden'), 10);
+}
+
+function deletePromoCodeConfirmed(code) {
+  // Enforce admin check again (security)
+  if (!currentUser || currentUser.role !== 'admin') {
+    showToast('Only administrators can delete promo codes.');
+    return;
+  }
+
+  const promos = getPromos();
+  if (!promos[code]) {
+    showToast('Promo code not found.');
+    closeModal('modal-delete-promo');
+    return;
+  }
+
+  // Delete from localStorage
+  delete promos[code];
+  localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify(promos));
+
+  // Close modal and re-render
+  closeModal('modal-delete-promo');
+  renderAdminPromoList();
+  showToast(`Promo code ${code} deleted`);
 }
 
 // --- Modal Helpers & Boot ---
 function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
+  const modal = document.getElementById(id);
+  if (modal) {
+    modal.classList.add('hidden');
+    // Remove dynamic modals from DOM
+    if (id === 'modal-delete-promo') {
+      setTimeout(() => modal.remove(), 300);
+    }
+  }
 }
 
 function closeModalOnBg(e, id) {

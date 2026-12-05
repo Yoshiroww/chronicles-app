@@ -320,6 +320,53 @@ h1, h2, h3, .brand-name {
   letter-spacing: 0.05em;
 }
 
+.promo-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.promo-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.promo-delete-btn:hover {
+  background: rgba(255, 68, 68, 0.18);
+  color: #ff4444;
+  opacity: 1;
+}
+
+.promo-delete-btn:active {
+  transform: scale(0.92);
+}
+
+/* Touch-friendly sizing for mobile */
+@media (max-width: 480px) {
+  .promo-delete-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    font-size: 0.8rem;
+  }
+}
+
 /* Hero Banner & Profile Card */
 .hero-banner {
   background: linear-gradient(135deg, rgba(28, 33, 52, 0.9), rgba(19, 23, 34, 0.95));

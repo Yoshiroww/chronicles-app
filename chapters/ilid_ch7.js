@@ -3,7 +3,7 @@ window.ILID_CHAPTER_7 = {
   number: 7,
   title: "Chapter 7: The Broken Ward",
   summary: "A fault in the barrier turns Hollowbrook's autumn festival night into a high-stakes race to keep the consecrated ash, blood-bound blades, and fractured alliances from coming apart as the entity hunts closer to town.",
-  recap: "Previously on It Lives in Darkness: The storm broke. The entity dissolved—or was contained. The watch was chosen, officialized, or refused. But the ward at the anchor stake has a hairline fracture. And the autumn festival brings the whole town to the ridge.",
+  recap: "The storm broke. The entity dissolved—or was contained. The watch was chosen, officialized, or refused. But the ward at the anchor stake has a hairline fracture. And the autumn festival brings the whole town to the ridge.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     {

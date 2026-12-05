@@ -357,17 +357,202 @@ function renderCharacterSVG(avatar) {
   `;
 }
 
-function renderNpcSVG(npc) {
+function renderNpcSVG(npc, expression = 'neutral') {
+  // If npc is a string name, look up the full NPC data
+  if (typeof npc === 'string') {
+    npc = window.getNPCLook(npc);
+  }
+  if (!npc) npc = window.NPC_LOOKS.Caleb;
+
+  const expr = window.getNPCExpression(npc.name, expression);
+
+  // Face shape variations
+  const facePaths = {
+    oval: 'M67,78 C67,46 133,46 133,78 L130,111 C125,129 113,137 100,137 C87,137 75,129 70,111 Z',
+    square: 'M55,78 C55,42 145,42 145,78 L142,111 C138,135 110,142 100,142 C90,142 62,135 58,111 Z',
+    round: 'M65,78 C65,46 135,46 135,78 L132,111 C128,130 105,138 100,138 C95,138 68,130 68,111 Z',
+    heart: 'M72,78 C72,44 128,44 128,78 L125,111 C120,128 100,136 100,136 C100,136 80,128 75,111 Z',
+    diamond: 'M78,70 C78,38 122,38 122,70 L115,111 C108,128 100,138 100,138 C100,138 92,128 85,111 Z',
+    long: 'M72,82 C72,52 128,52 128,82 L125,111 C120,128 100,136 100,136 C100,136 80,128 75,111 Z',
+    angular: 'M62,78 C62,42 138,42 138,78 L135,111 C130,129 105,137 100,137 C95,137 70,129 65,111 Z'
+  };
+
+  const facePath = facePaths[npc.faceShape] || facePaths.oval;
+
+  // Build variations
+  const buildPaths = {
+    athletic: 'M22,200 C25,152 55,142 100,142 C145,142 175,152 178,200 Z',
+    lean: 'M30,200 C33,154 62,144 100,144 C138,144 167,154 170,200 Z',
+    broad: 'M15,200 C18,150 48,140 100,140 C152,140 182,150 185,200 Z',
+    slender: 'M38,200 C41,156 68,146 100,146 C132,146 159,156 162,200 Z',
+    graceful: 'M32,200 C35,154 62,144 100,144 C138,144 165,154 168,200 Z',
+    slight: 'M42,200 C45,158 70,148 100,148 C130,148 155,158 158,200 Z',
+    lanky: 'M40,200 C43,156 70,146 100,146 C130,146 157,156 160,200 Z',
+    stocky: 'M20,200 C23,150 53,140 100,140 C147,140 177,150 180,200 Z',
+    average: 'M34,200 C37,154 64,144 100,144 C136,144 163,154 166,200 Z',
+    petite: 'M38,200 C41,156 68,146 100,146 C132,146 159,156 162,200 Z',
+    commanding: 'M18,200 C21,150 51,140 100,140 C149,140 179,150 182,200 Z'
+  };
+
+  const shoulderPath = buildPaths[npc.build] || buildPaths.athletic;
+
+  // Outfit variations
+  const outfitPaths = {
+    flannel: 'M78,144 L100,172 L122,144',
+    jacket: 'M76,144 L100,168 L124,144',
+    hoodie: 'M80,144 L100,176 L120,144',
+    workshirt: 'M78,144 L100,170 L122,144',
+    cardigan: 'M80,144 L100,174 L120,144',
+    fieldjacket: 'M76,144 L100,168 L124,144',
+    coat: 'M74,144 L100,166 L126,144',
+    forestry: 'M76,144 L100,168 L124,144',
+    techjacket: 'M78,144 L100,172 L122,144',
+    robes: 'M70,144 L100,160 L130,144',
+    uniform: 'M76,144 L100,170 L124,144',
+    royalcoat: 'M72,144 L100,164 L128,144'
+  };
+
+  const outfitV = outfitPaths[npc.outfitType] || outfitPaths.flannel;
+
+  // Hair variations
+  const hairPaths = {
+    undercut: 'M58,76 C58,38 142,38 142,76 C130,56 90,56 58,76 Z',
+    fringe: 'M64,76 C64,38 136,38 136,76 C122,54 98,54 64,76 Z',
+    quiff: 'M62,76 C60,36 98,24 136,40 C142,46 140,64 138,76 C118,54 82,54 62,76 Z',
+    buzz: 'M60,76 C60,40 140,40 140,76 C128,56 92,56 60,76 Z',
+    waves: 'M56,74 C50,120 52,162 64,174 L136,174 C148,162 150,120 144,74 Z',
+    bob: 'M58,74 C56,112 62,134 72,138 L128,138 C138,134 144,112 142,74 Z',
+    ponytail: '<circle cx="136" cy="54" r="22" fill="${npc.hairColor}"/><path d="M138,54 Q162,90 148,145" stroke="${npc.hairColor}" stroke-width="18" stroke-linecap="round" fill="none"/>',
+    pixie: 'M62,76 C62,42 138,42 138,76 C124,58 96,58 62,76 Z'
+  };
+
+  // For ponytail we need special handling
+  let backHair = '';
+  let frontHair = '';
+
+  if (npc.hairStyle === 'ponytail') {
+    backHair = `<circle cx="136" cy="54" r="22" fill="${npc.hairColor}"/><path d="M138,54 Q162,90 148,145" stroke="${npc.hairColor}" stroke-width="18" stroke-linecap="round" fill="none"/>`;
+    frontHair = `<path d="M65,76 C65,38 135,38 135,76 C120,56 80,56 65,76 Z" fill="${npc.hairColor}"/>`;
+  } else {
+    frontHair = `<path d="${hairPaths[npc.hairStyle] || hairPaths.undercut}" fill="${npc.hairColor}"/>`;
+  }
+
+  // Expression modifiers
+  const browPaths = {
+    flat: 'M78,84 Q86,80 94,84',
+    relaxed: 'M78,86 Q86,78 94,86',
+    furrowed: 'M78,80 Q86,88 94,80',
+    raised: 'M78,88 Q86,76 94,88',
+    curious: 'M78,84 Q86,78 94,84',
+    skeptical: 'M78,82 Q86,88 94,82',
+    soft: 'M78,86 Q86,78 94,86',
+    wise: 'M78,86 Q86,78 94,86',
+    stern: 'M78,80 Q86,88 94,80',
+    weary: 'M78,86 Q86,88 94,86',
+    thoughtful: 'M78,84 Q86,80 94,84',
+    cool: 'M78,84 Q86,80 94,84',
+    serene: 'M78,86 Q86,78 94,86',
+    composed: 'M78,84 Q86,80 94,84',
+    tired: 'M78,86 Q86,88 94,86'
+  };
+
+  const browPath = browPaths[expr.brow] || browPaths.flat;
+
+  const mouthPaths = {
+    line: 'M92,116 Q100,121 108,116',
+    smile: 'M92,118 Q100,110 108,118',
+    grin: 'M90,118 Q100,105 110,118',
+    smirk: 'M92,116 Q100,118 108,116',
+    grimace: 'M92,116 Q100,124 108,116',
+    pressed: 'M92,118 Q100,121 108,118',
+    frown: 'M92,120 Q100,126 108,120',
+    open: 'M92,114 Q100,110 108,114'
+  };
+
+  const mouthPath = mouthPaths[expr.mouth] || mouthPaths.line;
+
+  // Eye openness affects eye size
+  const eyeR = 4 * expr.eyeOpenness;
+  const eyeY = 94 - (expr.eyeOpenness - 1) * 4;
+
+  // Head tilt rotation (applied via transform on face group)
+  const tilt = expr.headTilt;
+
+  // Signature feature rendering
+  let signatureSVG = '';
+  if (npc.signature) {
+    switch (npc.signature) {
+      case 'scar-eyebrow':
+        signatureSVG = `<path d="M${86 - 20},${84 - 5} Q${86},${84 - 15} ${86 + 20},${84 - 5}" stroke="${npc.signatureColor}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+        break;
+      case 'feather-earring':
+        signatureSVG = `<path d="M${120},${98} Q${128},${90} ${132},${100} Q${128},${110} ${120},${100}" fill="${npc.signatureColor}" opacity="0.9"/>`;
+        break;
+      case 'drumstick-ear':
+        signatureSVG = `<rect x="${118}" y="${88}" width="4" height="18" rx="2" fill="${npc.signatureColor}" transform="rotate(-30, 120, 97)"/>`;
+        break;
+      case 'badge-loop':
+        signatureSVG = `<circle cx="${100}" cy="170" r="10" fill="${npc.signatureColor}" stroke="#111" stroke-width="1.5"/><text x="100" y="174" text-anchor="middle" font-size="8" fill="#111">★</text>`;
+        break;
+      case 'glasses':
+        signatureSVG = `<ellipse cx="86" cy="94" rx="12" ry="8" fill="none" stroke="${npc.signatureColor}" stroke-width="2"/><ellipse cx="114" cy="94" rx="12" ry="8" fill="none" stroke="${npc.signatureColor}" stroke-width="2"/><line x1="98" y1="94" x2="102" y2="94" stroke="${npc.signatureColor}" stroke-width="2"/>`;
+        break;
+      case 'antler-pendant':
+        signatureSVG = `<path d="M100,120 L90,100 M100,120 L110,100 M100,120 L100,135" stroke="${npc.signatureColor}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+        break;
+      case 'pen-tattoo':
+        signatureSVG = `<path d="M130,160 Q135,150 130,140" stroke="${npc.signatureColor}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="130" cy="135" r="3" fill="${npc.signatureColor}"/>`;
+        break;
+      case 'watch-chain':
+        signatureSVG = `<path d="M90,130 Q100,125 110,130" stroke="${npc.signatureColor}" stroke-width="2" fill="none"/><circle cx="100" cy="120" r="6" fill="${npc.signatureColor}" stroke="#111" stroke-width="1"/>`;
+        break;
+      case 'glasses-chain':
+        signatureSVG = `<ellipse cx="86" cy="94" rx="12" ry="8" fill="none" stroke="${npc.signatureColor}" stroke-width="2"/><ellipse cx="114" cy="94" rx="12" ry="8" fill="none" stroke="${npc.signatureColor}" stroke-width="2"/><line x1="98" y1="94" x2="102" y2="94" stroke="${npc.signatureColor}" stroke-width="2"/><path d="M74,94 Q80,110 90,120" stroke="${npc.signatureColor}" stroke-width="1.5" fill="none"/>`;
+        break;
+      case 'visor':
+        signatureSVG = `<rect x="70" y="88" width="60" height="16" rx="4" fill="${npc.signatureColor}" opacity="0.3"/><rect x="72" y="90" width="56" height="12" rx="2" fill="${npc.signatureColor}" opacity="0.5"/>`;
+        break;
+      case 'star-mark':
+        signatureSVG = `<polygon points="86,78 88,84 94,84 89,88 91,94 86,91 81,94 83,88 78,84 84,84" fill="${npc.signatureColor}"/>`;
+        break;
+      case 'signet-ring':
+        signatureSVG = `<circle cx="128" cy="168" r="8" fill="${npc.signatureColor}" stroke="#111" stroke-width="1.5"/><text x="128" y="171" text-anchor="middle" font-size="8" fill="#111">◆</text>`;
+        break;
+      case 'feather-earring':
+        signatureSVG = `<path d="M${120},${98} Q${128},${90} ${132},${100} Q${128},${110} ${120},${100}" fill="${npc.signatureColor}" opacity="0.9"/>`;
+        break;
+    }
+  }
+
   return `
     <svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-      <rect x="87" y="124" width="26" height="28" rx="8" fill="${npc.skin}"/>
-      <path d="M26,200 C30,154 58,144 100,144 C142,144 170,154 174,200 Z" fill="${npc.outfitPrimary}"/>
-      <path d="M78,144 L100,172 L122,144" fill="none" stroke="${npc.outfitAccent}" stroke-width="4"/>
-      <path d="M67,78 C67,46 133,46 133,78 L130,111 C125,129 113,137 100,137 C87,137 75,129 70,111 Z" fill="${npc.skin}"/>
-      <circle cx="86" cy="94" r="4" fill="#18181b"/>
-      <circle cx="114" cy="94" r="4" fill="#18181b"/>
-      <path d="M92,116 Q100,121 108,116" stroke="#883c3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      <path d="M64,76 C64,38 136,38 136,76 C120,56 80,56 64,76 Z" fill="${npc.hairColor}"/>
+      <g transform="rotate(${tilt}, 100, 100)">
+        <!-- Shoulders/outfit -->
+        <path d="${shoulderPath}" fill="${npc.outfitPrimary}"/>
+        <path d="${outfitV}" fill="none" stroke="${npc.outfitAccent}" stroke-width="4"/>
+
+        <!-- Face base -->
+        <path d="${facePath}" fill="${npc.skin}"/>
+
+        <!-- Back hair (for long styles) -->
+        ${backHair}
+
+        <!-- Front hair -->
+        ${frontHair}
+
+        <!-- Eyes -->
+        <circle cx="86" cy="${eyeY}" r="${eyeR}" fill="#18181b"/>
+        <circle cx="114" cy="${eyeY}" r="${eyeR}" fill="#18181b"/>
+
+        <!-- Eyebrows -->
+        <path d="${browPath}" stroke="${npc.hairColor}" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+        <!-- Mouth -->
+        <path d="${mouthPath}" stroke="#883c3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+        <!-- Signature feature -->
+        ${signatureSVG}
+      </g>
     </svg>
   `;
 }
@@ -1054,7 +1239,10 @@ function renderCurrentSceneLine() {
 
   if (castMap[line.speaker]) {
     readerState.activeNpcName = line.speaker;
-    npcSlot.innerHTML = renderNpcSVG(castMap[line.speaker]);
+    // Pass the NPC name to renderNpcSVG so it can look up full data from NPC_LOOKS
+    // Also pass the optional expression field from the dialogue line
+    const expr = line.expression || 'neutral';
+    npcSlot.innerHTML = renderNpcSVG(line.speaker, expr);
     npcSlot.classList.remove('hidden');
     npcSlot.classList.remove('dimmed');
     document.getElementById('reader-player-portrait').classList.add('dimmed');

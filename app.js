@@ -395,6 +395,11 @@ function navigateTo(viewName) {
   if (viewName === 'stats') renderStatsView();
   if (viewName === 'profile') renderProfileView();
   if (viewName === 'admin') renderAdminView();
+
+  // Ensure auth tab is initialized when navigating to auth view
+  if (viewName === 'auth') {
+    switchAuthTab('signin');
+  }
 }
 
 function updateHeaderAndVisibility() {

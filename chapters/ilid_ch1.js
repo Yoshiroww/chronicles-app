@@ -124,12 +124,12 @@ window.ILID_CHAPTER_1 = {
       bg: 'linear-gradient(180deg, #0d1717 0%, #07090d 100%)',
       lines: [
         { speaker: 'Narrator', text: "A sharp crunch of gravel breaks the silence behind you. You spin around, raising your flashlight beam straight into someone's eyes." },
-        { speaker: 'Caleb', text: 'Whoa—easy, {name}! Point that spotlight at the dirt before you blind me!' },
+        { speaker: 'Caleb', text: 'Whoa—easy, {name}! Point that spotlight at the dirt before you blind me!', expression: 'scared' },
         { speaker: '{name}', text: 'Caleb? What are you doing out here?' },
-        { speaker: 'Caleb', text: "Maya sent a blast to the old group chat ten minutes ago. Half the thread hasn't been active since middle school, but when she said Toby's phone died near Miller's Creek..." },
-        { speaker: 'Caleb', text: "I figured you'd come straight here alone. Didn't seem right letting you walk into those trees by yourself." },
+        { speaker: 'Caleb', text: "Maya sent a blast to the old group chat ten minutes ago. Half the thread hasn't been active since middle school, but when she said Toby's phone died near Miller's Creek...", expression: 'neutral' },
+        { speaker: 'Caleb', text: "I figured you'd come straight here alone. Didn't seem right letting you walk into those trees by yourself.", expression: 'happy' },
         { speaker: 'Narrator', text: 'Caleb adjusts the strap of his canvas backpack, his breath pluming white in the dropping temperature.' },
-        { speaker: 'Caleb', text: "Look over there—by the drainage culvert. Tell me that isn't what I think it is." },
+        { speaker: 'Caleb', text: "Look over there—by the drainage culvert. Tell me that isn't what I think it is.", expression: 'angry' },
         { speaker: 'Narrator', text: 'Half-buried in wet ferns beside the concrete pipe lies a silver mountain bike. Reflective tape gleams on the frame—and the front tire is still spinning slowly in the breeze.' }
       ],
       choiceId: 'ilid_ch1_scene5',
@@ -166,12 +166,12 @@ window.ILID_CHAPTER_1 = {
       lines: [
         { speaker: 'Narrator', text: 'Within fifty paces, the canopy closes overhead like a vaulted roof, blocking out the last sliver of twilight.' },
         { speaker: 'Narrator', text: 'The usual night sounds of Hollowbrook—crickets, owls, distant highway hum—drop away into a heavy, suffocating hush.' },
-        { speaker: 'Caleb', text: 'You feel that? The air just dropped ten degrees.' },
+        { speaker: 'Caleb', text: 'You feel that? The air just dropped ten degrees.', expression: 'scared' },
         { speaker: '{name}', text: "Keep your light low so we don't ruin our night vision. Toby! Can you hear us?!" },
         { speaker: 'Narrator', text: 'Your voice dies flat against the thick trunks without an echo.' },
-        { speaker: 'Caleb', text: 'Do you remember the night we came up here in sixth grade, {name}? Lucas dared everyone to stay until midnight.' },
+        { speaker: 'Caleb', text: 'Do you remember the night we came up here in sixth grade, {name}? Lucas dared everyone to stay until midnight.', expression: 'happy' },
         { speaker: '{name}', text: 'I remember Hannah crying when the fog rolled in, and you swearing you saw antlers moving between the trees.' },
-        { speaker: 'Caleb', text: 'I never told anyone this... but the next morning, I found a strip of red cloth knotted around my bedroom doorknob. Second floor. Locked window.' }
+        { speaker: 'Caleb', text: 'I never told anyone this... but the next morning, I found a strip of red cloth knotted around my bedroom doorknob. Second floor. Locked window.', expression: 'neutral' }
       ],
       choiceId: 'ilid_ch1_scene7',
       prompt: 'Caleb admits something he kept secret for ten years:',

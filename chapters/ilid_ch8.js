@@ -3,7 +3,7 @@ window.ILID_CHAPTER_8 = {
   number: 8,
   title: "Chapter 8: Into the Hollow",
   summary: "The point of no return deep inside the timberline where old resentments boil over, friendships hit their breaking point, Toby steps up with a decisive role rather than staying on the sidelines, and past trust or abandonment shapes who backs your plan before the finale.",
-  recap: "Previously on It Lives in Darkness: The entity was unbound at the anchor stake. The ward holds. But the ridge still hums. Now the group pushes deeper into the Hollow—where the original oath was made, where the Pale Whisperer was born, and where the timber lease's rotten heart still beats.",
+  recap: "The entity was unbound at the anchor stake. The ward holds. But the ridge still hums. Now the group pushes deeper into the Hollow—where the original oath was made, where the Pale Whisperer was born, and where the timber lease's rotten heart still beats.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     {

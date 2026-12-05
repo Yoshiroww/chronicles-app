@@ -3,7 +3,7 @@ window.ILID_CHAPTER_6 = {
   number: 6,
   title: "Chapter 6: Shadows on the Ridge",
   summary: "A catastrophic autumn storm traps the group across the ridge and creek trails. Fractured by the Miller protocol revelations and Vance's betrayal, the Pale Whisperer exploits every crack in trust—forcing hard calls on who leads, who protects Toby, and how you use light and iron to survive.",
-  recap: "Previously on It Lives in Darkness: The 1898 timber lease was voided at the anchor stake. The Pale Whisperer dissolved into golden dust. But the watch has begun—and a storm unlike any in Hollowbrook's history is rolling down from the Timberline.",
+  recap: "The 1898 timber lease was voided at the anchor stake. The Pale Whisperer dissolved into golden dust. But the watch has begun—and a storm unlike any in Hollowbrook's history is rolling down from the Timberline.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     // ENTRY SCENES (0, 1, 2)

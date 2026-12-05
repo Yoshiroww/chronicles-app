@@ -3,7 +3,7 @@ window.ILID_CHAPTER_2 = {
   number: 2,
   title: "Chapter 2: Ashes of the Pact",
   summary: "Your estranged friends reunite at midnight to discuss Toby’s disappearance... but old betrayals and something outside the glass threaten to tear the group apart.",
-  recap: "Previously on It Lives in Darkness: After finding Toby’s abandoned bike by Miller’s Creek, you and Caleb encountered a towering, crimson-clad entity near the Hollow Oak—and received a chilling group text warning that the childhood pact you made ten years ago has come due.",
+  recap: "After finding Toby’s abandoned bike by Miller’s Creek, you and Caleb encountered a towering, crimson-clad entity near the Hollow Oak—and received a chilling group text warning that the childhood pact you made ten years ago has come due.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     // Entry Scenes (Fixed)

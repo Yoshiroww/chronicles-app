@@ -3,7 +3,7 @@ window.ILID_CHAPTER_9 = {
   number: 9,
   title: "Chapter 9: Dawn Over Hollowbrook",
   summary: "The series finale at the Hollow Oak. Every character arc, survival state, and uncovered secret converges. Two endings await: Break the Oath and reclaim freedom at a cost, or Fulfill the Oath and choose unity on your own terms.",
-  recap: "Previously on It Lives in Darkness: The entity was confronted in the Hollow's heart. The ward held—or broke. The land healed—or was scarred. Now the six survivors gather at the Hollow Oak where it began, where the first pocketknife was driven into bark, where childhood promises became supernatural bonds. Dawn breaks. The oath waits for its answer.",
+  recap: "The entity was confronted in the Hollow's heart. The ward held—or broke. The land healed—or was scarred. Now the six survivors gather at the Hollow Oak where it began, where the first pocketknife was driven into bark, where childhood promises became supernatural bonds. Dawn breaks. The oath waits for its answer.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     {

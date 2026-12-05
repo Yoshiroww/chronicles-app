@@ -404,7 +404,7 @@ window.ILID_CHAPTER_9 = {
       prompt: "The story concludes. The ridge is quiet. The booth waits.",
       timed: false,
       options: [
-        { id: "ilid_9_12a", text: "Return to title", nextScene: -1 }
+        { id: "ilid_9_12a", text: "Return to title", endingTitle: "The Story Ends", endingType: "Series Complete", endingDesc: "Nine chapters. Forty-six years. Seven names. One oath. The ridge is quiet. The booth waits." }
       ]
     }
   ]

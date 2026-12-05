@@ -3,7 +3,7 @@ window.ILID_CHAPTER_5 = {
   number: 5,
   title: "Chapter 5: The Assessor's Ledger",
   summary: "Following Toby's discovery linking Arthur Vance's annex files to the 1978 timber boundary, the group infiltrates the county assessor's office to uncover what he found at Evelyn Thorne's cabin—and why the 1978 relic was preserved instead of destroyed.",
-  recap: "Previously on It Lives in Darkness: The six ribbons burned at the Hollow Oak, but the mark beneath the roots shifted instead of closing. Toby uncovered a connection between Arthur Vance's county annex files and the original 1978 timber lease boundary—suggesting Vance didn't just survey the land; he knew exactly where to find Evelyn's strongbox.",
+  recap: "The six ribbons burned at the Hollow Oak, but the mark beneath the roots shifted instead of closing. Toby uncovered a connection between Arthur Vance's county annex files and the original 1978 timber lease boundary—suggesting Vance didn't just survey the land; he knew exactly where to find Evelyn's strongbox.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     // ENTRY SCENES (0, 1, 2)

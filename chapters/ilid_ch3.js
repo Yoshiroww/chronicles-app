@@ -3,7 +3,7 @@ window.ILID_CHAPTER_3 = {
   number: 3,
   title: "Chapter 3: Lanterns in the Fog",
   summary: "Armed with Evelyn Thorne's ash-tuned brass compass, your group infiltrates the Hollowbrook Sheriff's Station to recover the stolen 1978 antler-marrow relic before the Pale Whisperer closes in.",
-  recap: "Previously on It Lives in Darkness: After rescuing Toby from Blackwater Sawmill and surviving an attack on Evelyn Thorne's stilted cabin in Briar Bog, you learned that someone forced open Evelyn's iron strongbox three days ago and stole the 1978 antler-marrow relic—waking the Pale Whisperer two years before the fiftieth anniversary of its binding. Evelyn's ash-tuned brass compass responds to the cold resonance of the marrow, pointing north-northeast straight into downtown Hollowbrook: the Hollowbrook Sheriff's Station evidence vault.",
+  recap: "After rescuing Toby from Blackwater Sawmill and surviving an attack on Evelyn Thorne's stilted cabin in Briar Bog, you learned that someone forced open Evelyn's iron strongbox three days ago and stole the 1978 antler-marrow relic—waking the Pale Whisperer two years before the fiftieth anniversary of its binding. Evelyn's ash-tuned brass compass responds to the cold resonance of the marrow, pointing north-northeast straight into downtown Hollowbrook: the Hollowbrook Sheriff's Station evidence vault.",
   entryScenes: { A: 0, B: 1, C: 2 },
   scenes: [
     // Entry Scenes (0, 1, 2)
